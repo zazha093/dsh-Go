@@ -333,7 +333,8 @@ final _varRef = RegExp(
 
 String expandVars(String s, Map<String, String> vars,
     {String dateLabel = '‹วันเวลา›'}) {
-  var out = s.replaceAll(_dateSub, dateLabel);
+  var out = s;
+  // First: expand variables recursively (up to 4 passes for nested refs)
   for (var i = 0; i < 4; i++) {
     final next = out.replaceAllMapped(_varRef, (m) {
       final name = m.group(1) ?? m.group(2)!;
@@ -343,6 +344,8 @@ String expandVars(String s, Map<String, String> vars,
     if (next == out) break;
     out = next;
   }
+  // Then: replace any remaining date commands (including those from var values)
+  out = out.replaceAll(_dateSub, dateLabel);
   return out;
 }
 
