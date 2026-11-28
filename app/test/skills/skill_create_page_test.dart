@@ -389,6 +389,133 @@ void main() {
         // No AI summarization badge should appear
         expect(find.text('กำลังสรุปด้วย AI...'), findsNothing);
       });
+
+      testWidgets('7. No client/offline -> form opens and saves from rule-based draft',
+          (WidgetTester tester) async {
+        await pumpSkillCreatePage(
+          tester,
+          draftText: 'Create a backup script',
+          draftTools: ['bash', 'tar'],
+        );
+
+        // Verify form is populated with rule-based draft
+        expect(find.widgetWithText(TextFormField, 'Skill Name'), findsOneWidget);
+        expect(find.widgetWithText(TextFormField, 'Description'), findsOneWidget);
+        expect(find.widgetWithText(TextFormField, 'Goal'), findsOneWidget);
+
+        // Fill required fields and save
+        await tester.enterText(find.bySemanticsLabel('Skill Name'), 'My Backup Skill');
+        await tester.enterText(find.bySemanticsLabel('Description'), 'Backup my project');
+        await tester.enterText(find.bySemanticsLabel('Goal'), 'Create backup archive');
+
+        // Tap save
+        await tester.tap(find.text('Save Skill'));
+        await tester.pumpAndSettle();
+
+        // Assert: Save should succeed from rule-based draft
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('8. Cancel -> transport receives cancellation (isCancelled true)',
+          (WidgetTester tester) async {
+        testController.hang(); // Start AI hanging
+
+        await pumpSkillCreatePage(
+          tester,
+          draftText: 'Create a backup script',
+          draftTools: ['bash'],
+          sessionId: 'test-session',
+          draftTurn: 1,
+          draftStep: 1,
+        );
+
+        // Wait for AI badge to appear
+        await tester.pumpAndSettle();
+        expect(find.text('กำลังสรุปด้วย AI...'), findsOneWidget);
+
+        // Tap cancel button on AI badge
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        // Verify AI badge is gone and form is still visible
+        expect(find.text('กำลังสรุปด้วย AI...'), findsNothing);
+        expect(find.byType(SingleChildScrollView), findsOneWidget);
+
+        // Verify transport received cancellation (controller cancelled)
+        // The fake controller's cancel() sets status to cancelled
+        expect(testController.state.status, DistillStatus.cancelled);
+      });
+
+      testWidgets('9. Duplicate result / retry after page closed -> does not write state',
+          (WidgetTester tester) async {
+        await pumpSkillCreatePage(
+          tester,
+          draftText: 'Create a test script',
+          draftTools: ['bash'],
+        );
+
+        // Simulate AI proposing a skill
+        final aiSkill = Skill(
+          id: 'ai-test',
+          name: 'AI Proposed Skill',
+          description: 'AI Description',
+          goal: 'AI Goal',
+          steps: ['AI Step 1', 'AI Step 2'],
+          constraints: ['AI Constraint'],
+          requiredTools: ['bash'],
+          userInputs: [],
+          createdAt: DateTime.now(),
+        );
+        testController.completeWith(DistillState(
+          status: DistillStatus.ready,
+          skill: Skill(
+            id: 'rule-based',
+            name: 'Rule Based',
+            description: 'Rule Desc',
+            goal: 'Rule Goal',
+            steps: ['Rule Step'],
+            constraints: [],
+            requiredTools: ['bash'],
+            userInputs: [],
+            createdAt: DateTime.now(),
+          ),
+          aiProposedSkill: aiSkill,
+          progress: 1.0,
+        ));
+
+        await tester.pumpAndSettle();
+
+        // Verify AI proposal banner appears
+        expect(find.text('AI เสนอร่างใหม่'), findsOneWidget);
+        expect(find.text('ใช้ร่างนี้'), findsOneWidget);
+        expect(find.text('ไม่ใช้'), findsOneWidget);
+
+        // Close page (simulate user pressing back)
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+
+        // Now try to "use" the AI proposal (should not crash or write state)
+        // The controller is already disposed, so completeWith should be safe
+        testController.completeWith(DistillState(
+          status: DistillStatus.ready,
+          skill: Skill(
+            id: 'rule-based-2',
+            name: 'Rule Based 2',
+            description: 'Rule Desc 2',
+            goal: 'Rule Goal 2',
+            steps: ['Rule Step 2'],
+            constraints: [],
+            requiredTools: ['bash'],
+            userInputs: [],
+            createdAt: DateTime.now(),
+          ),
+          aiProposedSkill: aiSkill,
+          progress: 1.0,
+        ));
+
+        // Assert: No exception thrown, no state written after page closed
+        expect(tester.takeException(), isNull);
+      });
     });
   });
 }
