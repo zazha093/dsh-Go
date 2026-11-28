@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show unawaited;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,7 +27,9 @@ final forkSkillsAISummarizationProvider = FutureProvider<bool>((ref) async {
 class ForkSkillsAISummarizationController extends Notifier<bool> {
   @override
   bool build() {
-    // Default to true, will be overridden by FutureProvider on first load
+    // Start initialization in background to load saved preference
+    unawaited(initialize());
+    // Default to true while loading
     return true;
   }
 

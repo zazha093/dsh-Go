@@ -734,27 +734,6 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
           const SizedBox(height: 16),
         ],
 
-        // Warning about secrets
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.orange.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
-          ),
-          child: Row(
-            children: [
-              const Icon(app_icons.AppIcons.warning, color: Colors.orange),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  l10n.skillsSecretsWarning,
-                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.orange),
-                ),
-              ),
-            ],
-          ),
-        ),
         const SizedBox(height: 16),
 
         // Distilled preview (if available)
