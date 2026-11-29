@@ -11,6 +11,9 @@ import 'skill_model.dart';
 import 'skill_provider.dart';
 import 'skill_create_page.dart';
 
+/// Internal phase for page lifecycle management.
+enum _Phase { viewing, editing, saving, closing }
+
 /// Detail page for a skill (view/edit)
 class SkillDetailPage extends ConsumerStatefulWidget {
   const SkillDetailPage({super.key, required this.skill});
@@ -27,7 +30,6 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
   bool _isLoading = false;
   bool _isPopping = false;
 
-  enum _Phase { viewing, editing, saving, closing }
   _Phase _phase = _Phase.viewing;
 
   // Controllers for edit form - created once to avoid leaks

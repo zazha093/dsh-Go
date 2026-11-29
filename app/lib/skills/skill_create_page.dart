@@ -25,6 +25,9 @@ import 'widgets/step_editor.dart';
 import 'widgets/parameter_binding_ui.dart';
 import 'widgets/dry_run_preview.dart';
 
+/// Internal phase for page lifecycle management.
+enum _Phase { editing, saving, closing }
+
 /// Create page for a new skill (or distilling from session, or from selected message(s))
 class SkillCreatePage extends ConsumerStatefulWidget {
   const SkillCreatePage({
@@ -86,7 +89,6 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
   final List<SkillInput> _userInputs = [];
   final List<GlobalKey<FormState>> _inputFormKeys = [];
 
-  enum _Phase { editing, saving, closing }
   _Phase _phase = _Phase.editing;
 
   bool _isLoading = false;
