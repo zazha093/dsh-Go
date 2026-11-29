@@ -127,6 +127,5 @@
   "skillsPrivacyNoticeTitle": "ข้อความแจ้งความเป็นส่วนตัว",
   "skillsPrivacyNoticeMessage": "ข้อความแชทจะถูกส่งไปสรุปกับโมเดลที่ตั้งไว้ ฟีเจอร์นี้ต้องมีการเชื่อมต่อ คุณสามารถปิดการสรุปด้วย AI ได้ในเมนู",
   "skillsPrivacyNoticeAccept": "ยอมรับ",
-  "skillsPrivacyNoticeDecline": "ปิดการสรุปด้วย AI",
-  "skillsAITestSummarization": "ทดสอบการสรุปด้วย AI"
+  "skillsPrivacyNoticeDecline": "ปิดการสรุปด้วย AI"
 }

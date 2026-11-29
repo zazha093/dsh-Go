@@ -127,6 +127,5 @@
   "skillsPrivacyNoticeTitle": "Privacy Notice",
   "skillsPrivacyNoticeMessage": "Chat messages will be sent to the configured model for AI summarization. This feature requires an active connection. You can disable AI summarization in the menu.",
   "skillsPrivacyNoticeAccept": "Accept",
-  "skillsPrivacyNoticeDecline": "Disable AI Summarization",
-  "skillsAITestSummarization": "Test AI Summarization"
+  "skillsPrivacyNoticeDecline": "Disable AI Summarization"
 }
