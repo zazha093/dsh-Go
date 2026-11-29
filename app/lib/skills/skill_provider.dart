@@ -217,6 +217,8 @@ class SkillsController extends Notifier<SkillsState> {
         throw Exception('A skill with this name already exists');
       }
       await _storage.upsertSkill(skill);
+      // Allow event loop to process storage write before reading back
+      await Future<void>.delayed(Duration.zero);
       await refresh();
       return skill;
     } catch (e) {
@@ -233,6 +235,8 @@ class SkillsController extends Notifier<SkillsState> {
         throw Exception('A skill with this name already exists');
       }
       await _storage.upsertSkill(skill);
+      // Allow event loop to process storage write before reading back
+      await Future<void>.delayed(Duration.zero);
       await refresh();
     } catch (e) {
       state = state.copyWith(error: e.toString());

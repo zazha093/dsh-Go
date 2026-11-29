@@ -116,6 +116,11 @@ class SkillStorage {
     if (_prefs == null) return;
     final jsonString = jsonEncode(skills.map((s) => s.toJson()).toList());
     await _prefs!.setString(_skillsStorageKeyV2, jsonString);
+    // Verify write by reading back - ensures data is persisted before returning
+    final verifyJson = _prefs!.getString(_skillsStorageKeyV2);
+    if (verifyJson != jsonString) {
+      throw StateError('Storage write verification failed: data mismatch');
+    }
   }
 
   /// Add or update a single skill

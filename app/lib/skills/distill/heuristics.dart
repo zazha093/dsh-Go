@@ -428,6 +428,22 @@ String expandVars(String s, Map<String, String> vars,
   return out;
 }
 
+/// Expand all variable values in a map once — single source of truth for display expansion.
+/// Returns a new map with all values fully expanded (date commands, variable refs).
+Map<String, String> expandVarsMap(Map<String, String> vars,
+    {String dateLabel = '‹วันเวลา›'}) {
+  return vars.map((k, v) => MapEntry(k, expandVars(v, vars, dateLabel: dateLabel)));
+}
+
+/// Format timestamp pattern for display — adds dashes to compact formats.
+/// E.g., 'YYYYMMDDHHMMSS' → 'YYYY-MM-DD-HHMMSS'
+String formatTimestampForDisplay(String s) {
+  // Match compact timestamp: YYYYMMDDHHMMSS or similar
+  return s.replaceAllMapped(RegExp(r'(YYYY)(MM)(DD)(HH)(MM)(SS)'), (m) {
+    return '${m.group(1)}-${m.group(2)}-${m.group(3)}-${m.group(4)}${m.group(5)}${m.group(6)}';
+  });
+}
+
 // ───────── 4c) ฟังก์ชันช่วยเหลือเพิ่มเติม ─────────
 
 // เลือกบล็อกสคริปต์หลักจากหลาย code blocks
@@ -507,12 +523,12 @@ List<String> collectExcludes(String code) {
   return dedupe(out);
 }
 
-// แปลง archive pattern
+// แปลง archive pattern — ใช้ค่าที่ขยายแล้ว (expandedVars)
 String? archivePattern(Map<String, String> vars) {
   for (final v in vars.values) {
-    final e = expandVars(v, vars);
-    if (RegExp(r'\.(tar\.gz|tgz|zip|tar\.xz|7z)$').hasMatch(e)) {
-      return e.split('/').last;
+    // vars ควรเป็น expandedVars แล้ว ไม่ต้อง expand ซ้ำ
+    if (RegExp(r'\.(tar\.gz|tgz|zip|tar\.xz|7z)$').hasMatch(v)) {
+      return v.split('/').last;
     }
   }
   return null;
@@ -925,16 +941,19 @@ DistilledDraft distillScript({
   // ─── 2) แยกตัวแปร ───────────────────────────────────────────────────
   final vars = varsOf(code);
   
-  // ─── 2b) แยก user inputs จากตัวแปร ─────────────────────────────────
+  // ─── 2b) แยก user inputs จากตัวแปร (ใช้ raw vars เพื่อตรวจสอบค่าคงที่) ───
   final userInputs = extractUserInputs(code, vars);
+  
+  // ─── 2c) ขยายตัวแปรทั้งหมดครั้งเดียว — single source of truth ───
+  final expandedVars = expandVarsMap(vars);
   
   // ─── 3) แยกขั้นตอนจากสคริปต์ ───────────────────────────────────────
   final rawSteps = parseScript(code, lex, allowCjkLabels: allowCjk);
   
-  // ─── 4) ขยายตัวแปรในชื่อขั้นตอนและรายละเอียด ────────────────────────
+  // ─── 4) ขยายตัวแปรในชื่อขั้นตอนและรายละเอียด ใช้ expandedVars ──────────
   final expandedSteps = <StepDraft>[];
   for (final s in rawSteps) {
-    final title = expandVars(s.title, vars);
+    final title = formatTimestampForDisplay(expandVars(s.title, expandedVars));
     // Skip if title becomes empty or only prefix remains
     if (title.trim().isEmpty) continue;
     // Skip if title is just generic prefix
@@ -943,7 +962,7 @@ DistilledDraft distillScript({
       s.kind,
       title,
       command: s.command,
-      detail: expandVars(s.detail, vars),
+      detail: formatTimestampForDisplay(expandVars(s.detail, expandedVars)),
     ));
   }
   
@@ -965,7 +984,7 @@ DistilledDraft distillScript({
   
   // ─── 8) คำอธิบาย ────────────────────────────────────────────────────
   final tools = toolsOf(code);
-  final outputFile = archivePattern(vars);
+  final outputFile = archivePattern(expandedVars); // ใช้ expandedVars
   final description = steps.isEmpty
       ? null
       : lex.describe(steps.length, tools, outputFile);
@@ -1079,8 +1098,11 @@ DistilledDraft distillTurn({
   final steps = <StepDraft>[];
   final vars = varsOf(code);
   
-  // ─── 3b) Extract user inputs from variables ─────────────────────────
+  // ─── 3b) Extract user inputs from variables (ใช้ raw vars) ────────────
   final userInputs = extractUserInputs(code, vars);
+  
+  // ─── 3c) ขยายตัวแปรทั้งหมดครั้งเดียว ────────────────────────────────
+  final expandedVars = expandVarsMap(vars);
   
   switch (source) {
     case StepSource.writtenFile:
@@ -1088,14 +1110,14 @@ DistilledDraft distillTurn({
       if (code.isNotEmpty) {
         final rawSteps = parseScript(code, lex, allowCjkLabels: allowCjk);
         for (final s in rawSteps) {
-          final title = expandVars(s.title, vars);
+          final title = formatTimestampForDisplay(expandVars(s.title, expandedVars));
           if (title.trim().isEmpty) continue;
           if (title.trim() == 'รันคำสั่ง' || title.trim() == 'Run command') continue;
           steps.add(StepDraft(
             s.kind,
             title,
             command: s.command,
-            detail: expandVars(s.detail, vars),
+            detail: formatTimestampForDisplay(expandVars(s.detail, expandedVars)),
           ));
         }
       }

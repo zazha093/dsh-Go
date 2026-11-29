@@ -27,6 +27,9 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
   bool _isLoading = false;
   bool _isPopping = false;
 
+  enum _Phase { viewing, editing, saving, closing }
+  _Phase _phase = _Phase.viewing;
+
   // Controllers for edit form - created once to avoid leaks
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -63,16 +66,39 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
   }
 
   /// Single exit point for all pop paths — prevents double pop during animation.
-  void _safePop<T extends Object?>([T? result]) async {
+  Future<void> _safePop<T extends Object?>([T? result]) async {
     if (_isPopping || !mounted) return;
     final route = ModalRoute.of(context);
     if (route == null || !route.isCurrent) return; // Already popping or not top route
     _isPopping = true;
-    FocusManager.instance.primaryFocus?.unfocus();
-    // Wait for keyboard animation to complete before popping to avoid black screen
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
-    Navigator.of(context).pop(result);
+    try {
+      FocusManager.instance.primaryFocus?.unfocus();
+      // Wait for keyboard animation to complete before popping to avoid black screen
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      Navigator.of(context).pop(result);
+    } finally {
+      _isPopping = false;
+    }
+  }
+
+  /// Single close function for all close paths — uses navigator that opened this page.
+  Future<void> _closeOnce() async {
+    if (_phase == _Phase.closing || !mounted) return;
+    if (_phase == _Phase.saving) {
+      // Don't close during saving — let the save complete first
+      return;
+    }
+    setState(() => _phase = _Phase.closing);
+    
+    final nav = Navigator.of(context);
+    if (nav.canPop()) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      // Wait for keyboard animation frame
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      nav.pop();
+    }
   }
 
   @override
@@ -80,17 +106,14 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
     final l10n = context.l10n;
 
     return PopScope(
-      canPop: !_isLoading && !_isEditing, // Prevent popping while loading or editing
-      onPopInvokedWithResult: (didPop, result) {
+      canPop: false, // We handle pop via _closeOnce()
+      onPopInvokedWithResult: (didPop, result) async {
         // Always dismiss keyboard before/when popping
         FocusManager.instance.primaryFocus?.unfocus();
-        // If blocked by canPop, notify user
         if (!didPop) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(_isEditing ? l10n.skillsEditing : l10n.skillsSaving)),
-          );
+          // System back pressed - use our close logic
+          await _closeOnce();
         }
-        // No manual pop here - let the framework handle it via canPop
       },
       child: Scaffold(
         appBar: AppBar(
@@ -112,7 +135,10 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
               icon: const Icon(app_icons.AppIcons.edit),
               onPressed: _isLoading ? null : () {
                 _syncControllersWithSkill();
-                setState(() => _isEditing = true);
+                setState(() {
+                  _isEditing = true;
+                  _phase = _Phase.editing;
+                });
               },
               tooltip: l10n.skillsEdit,
             ),
@@ -312,13 +338,12 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
     final toolsController = TextEditingController(text: _skill.requiredTools.join(', '));
 
     return PopScope(
-      canPop: !_isLoading, // Prevent popping while saving
-      onPopInvokedWithResult: (didPop, result) {
+      canPop: false, // We handle pop via _closeOnce()
+      onPopInvokedWithResult: (didPop, result) async {
         FocusManager.instance.primaryFocus?.unfocus();
         if (!didPop) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.skillsSaving)),
-          );
+          // System back pressed in edit form - use our close logic
+          await _closeOnce();
         }
       },
       child: SingleChildScrollView(
@@ -395,7 +420,10 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
                     onPressed: _isLoading ? null : () {
                       FocusManager.instance.primaryFocus?.unfocus();
                       if (!mounted) return;
-                      setState(() => _isEditing = false);
+                      setState(() {
+                        _isEditing = false;
+                        _phase = _Phase.viewing;
+                      });
                     },
                     child: Text(l10n.skillsCancel),
                   ),
@@ -403,10 +431,10 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
-                    onPressed: _isLoading ? null : () {
+                    onPressed: _phase == _Phase.editing ? () {
                       FocusManager.instance.primaryFocus?.unfocus();
                       _saveSkill();
-                    },
+                    } : null,
                     child: Text(l10n.skillsSave),
                   ),
                 ),
@@ -427,8 +455,11 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
       return;
     }
     if (!mounted) return;
-    if (_isLoading || _isPopping) return;
-    setState(() => _isLoading = true);
+    if (_phase != _Phase.editing) return;
+    setState(() {
+      _phase = _Phase.saving;
+      _isLoading = true;
+    });
     try {
       final updated = _skill.copyWith(
         name: _nameController.text.trim(),
@@ -444,17 +475,25 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       final l10n = context.l10n;
-      _safePop(updated);
+      await _safePop(updated);
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text(l10n.skillsSaveSuccess)));
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
+      setState(() {
+        _phase = _Phase.editing;
+        _isLoading = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
       );
     } finally {
-      if (mounted && !_isPopping) setState(() => _isLoading = false);
+      if (mounted && _phase == _Phase.saving) {
+        setState(() {
+          _phase = _Phase.editing;
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -520,7 +559,7 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
     );
     if (ok != true || !mounted) return;
     final notifier = ref.read(skillsProvider.notifier); // Capture before pop
-    _safePop();
+    await _safePop();
     await notifier.deleteSkill(_skill.id); // Delete after pop to avoid rebuild during animation
   }
 

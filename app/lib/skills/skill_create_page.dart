@@ -86,6 +86,9 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
   final List<SkillInput> _userInputs = [];
   final List<GlobalKey<FormState>> _inputFormKeys = [];
 
+  enum _Phase { editing, saving, closing }
+  _Phase _phase = _Phase.editing;
+
   bool _isLoading = false;
   bool _isPopping = false;
   bool _cancelled = false;
@@ -459,7 +462,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
   }
 
   /// Single exit point for all pop paths — prevents double pop during animation.
-  void _safePop<T extends Object?>([T? result]) async {
+  Future<void> _safePop<T extends Object?>([T? result]) async {
     if (_isPopping || !mounted) return;
     final route = ModalRoute.of(context);
     if (route == null || !route.isCurrent) return; // Already popping or not top route
@@ -472,11 +475,35 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
     }
     
     _isPopping = true;
-    FocusManager.instance.primaryFocus?.unfocus();
-    // Allow keyboard animation to complete before popping to avoid black screen
-    await Future.delayed(const Duration(milliseconds: 120));
-    if (!mounted) return;
-    Navigator.of(context).pop(result);
+    try {
+      FocusManager.instance.primaryFocus?.unfocus();
+      // Allow keyboard animation to complete before popping to avoid black screen
+      await Future.delayed(const Duration(milliseconds: 120));
+      if (!mounted) return;
+      Navigator.of(context).pop(result);
+    } finally {
+      _isPopping = false;
+    }
+  }
+
+  /// Single close function for all 8 close paths — uses navigator that opened this page.
+  Future<void> _closeOnce() async {
+    if (_phase == _Phase.closing || !mounted) return;
+    if (_phase == _Phase.saving) {
+      // Don't close during saving — let the save complete first
+      return;
+    }
+    setState(() => _phase = _Phase.closing);
+    
+    final nav = Navigator.of(context);
+    _logBreadcrumb('nav:close', source: 'closeOnce', fieldsFromAi: nav.canPop() ? 1 : 0);
+    if (nav.canPop()) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      // Wait for keyboard animation frame
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      nav.pop();
+    }
   }
 
   /// Build loading UI for session distillation with optional error
@@ -533,15 +560,13 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
     final isMessageDistillation = (widget.draftTexts != null && widget.draftTexts!.isNotEmpty) || widget.draftText != null;
 
     return PopScope(
-      canPop: true, // Always allow popping; _safePop handles loading state
-      onPopInvokedWithResult: (didPop, result) {
+      canPop: false, // We handle pop via _closeOnce()
+      onPopInvokedWithResult: (didPop, result) async {
         // Always dismiss keyboard before/when popping
         FocusManager.instance.primaryFocus?.unfocus();
-        // If blocked (shouldn't happen with canPop: true), notify user
         if (!didPop) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.skillsSaving)),
-          );
+          // System back pressed - use our close logic
+          await _closeOnce();
         }
       },
       child: Scaffold(
@@ -557,7 +582,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
             icon: const Icon(app_icons.AppIcons.close),
             onPressed: () {
               _logBreadcrumb('page:close', source: 'appbar');
-              _safePop();
+              _closeOnce();
             }, // Allow close even during loading (emergency exit)
           ),
           actions: [
@@ -673,7 +698,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
                         child: OutlinedButton(
                           onPressed: () {
                             _logBreadcrumb('page:close', source: 'bottom_bar');
-                            _safePop();
+                            _closeOnce();
                           }, // Allow cancel even during loading (emergency exit)
                           child: Text(l10n.skillsCancel),
                         ),
@@ -681,7 +706,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: FilledButton(
-                          onPressed: _isLoading ? null : _saveSkill,
+                          onPressed: _phase == _Phase.editing ? _saveSkill : null,
                           child: Text(widget.initialSkill != null
                               ? l10n.skillsSave
                               : widget.sessionId != null
@@ -1124,8 +1149,11 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
     }
 
     if (!mounted) return;
-    if (_isLoading || _isPopping) return;
-    setState(() => _isLoading = true);
+    if (_phase != _Phase.editing) return;
+    setState(() {
+      _phase = _Phase.saving;
+      _isLoading = true;
+    });
 
     try {
       final skill = Skill(
@@ -1159,7 +1187,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
 
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
-      _safePop(skill); // Pop with result; caller shows snackbar
+      await _safePop(skill); // Pop with result; caller shows snackbar
       // Show snackbar after pop (messenger is still valid)
       if (!mounted) return;
       messenger.showSnackBar(
@@ -1167,12 +1195,20 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
       );
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
+      setState(() {
+        _phase = _Phase.editing;
+        _isLoading = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
       );
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted && _phase == _Phase.saving) {
+        setState(() {
+          _phase = _Phase.editing;
+          _isLoading = false;
+        });
+      }
     }
   }
 
