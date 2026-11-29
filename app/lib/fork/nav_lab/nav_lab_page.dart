@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../l10n/l10n.dart';
 import '../../../ui/theme/app_icons.dart';
 import 'nav_lab_variants.dart';
 import 'nav_lab_observer.dart';
@@ -113,7 +112,7 @@ class _NavLabPageState extends ConsumerState<NavLabPage> {
   Future<void> _loadResults() async {
     final prefs = await SharedPreferences.getInstance();
     for (final v in _variants) {
-      final key = 'lab:V${v.id}';
+      final key = 'lab:V$v.id';
       final value = prefs.getString(key);
       if (value != null) {
         final parts = value.split(':');
@@ -188,7 +187,7 @@ class _NavLabPageState extends ConsumerState<NavLabPage> {
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: _variants.length,
-        separatorBuilder: (_, __) => const Divider(),
+        separatorBuilder: (_, _) => const Divider(),
         itemBuilder: (context, index) {
           final v = _variants[index];
           final r = _results[v.id];
@@ -224,7 +223,7 @@ class _NavLabPageState extends ConsumerState<NavLabPage> {
     final stackDepthBefore = navObserver.currentStackDepth;
 
     // Mark as pending
-    await prefs.setString('lab:V${variant.id}', 'pending::${stackDepthBefore}:0:false:');
+    await prefs.setString('lab:V$variant.id', 'pending::${stackDepthBefore}:0:false:');
 
     if (!mounted) return;
 
@@ -263,7 +262,7 @@ class _NavLabPageState extends ConsumerState<NavLabPage> {
 
     _results[variant.id] = result;
     await prefs.setString(
-      'lab:V${variant.id}',
+      'lab:V$variant.id',
       '$status:$result.closedBy:$result.stackDepthBefore:$result.stackDepthAfter:$result.canPop:$breadcrumbs',
     );
 
