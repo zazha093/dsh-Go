@@ -5,6 +5,7 @@
 /// Navigation Lab Observer — tracks navigator push/pop/replace/remove for breadcrumbs.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Singleton observer for navigation lab breadcrumbs.
 class NavLabObserver extends NavigatorObserver {
@@ -71,8 +72,6 @@ class NavLabObserver extends NavigatorObserver {
 }
 
 /// Provider for the NavLabObserver (Riverpod)
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 final navLabObserverProvider = Provider<NavLabObserver>((ref) {
   return NavLabObserver.instance;
 });

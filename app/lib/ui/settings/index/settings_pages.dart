@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import '../../account/account_page.dart';
 import '../../engine/engine_screen.dart';
 import '../../engine_settings/engine_settings_hub.dart';
-import '../../fork/nav_lab/nav_lab_page.dart';
+import '../../../fork/nav_lab/nav_lab_page.dart';
 import '../../engine_settings/runtime_settings_pages.dart';
 import '../../engine_settings/subagent_settings_page.dart';
 import '../../engine_settings/web_search_page.dart';

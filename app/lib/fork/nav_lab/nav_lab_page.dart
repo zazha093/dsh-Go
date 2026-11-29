@@ -12,12 +12,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../l10n/l10n.dart';
-import '../../state/app_icons.dart';
-import '../skills/skill_create_page.dart';
-import '../skills/skill_provider.dart';
-import '../skills/skill_model.dart';
-import '../skills/skill_storage.dart';
+import '../../../l10n/l10n.dart';
+import '../../../state/app_icons.dart';
+import '../../../skills/skill_create_page.dart';
+import '../../../skills/skill_provider.dart';
+import '../../../skills/skill_model.dart';
+import '../../../skills/skill_storage.dart';
 import 'nav_lab_variants.dart';
 import 'nav_lab_observer.dart';
 
@@ -46,77 +46,77 @@ class _NavLabPageState extends ConsumerState<NavLabPage> {
         id: 1,
         title: 'V1',
         description: 'MaterialPageRoute ธรรมดา (Scaffold เปล่า)',
-        builder: (context) => const _V1PlainRoute(),
+        builder: (context) => const V1PlainRoute(),
         expectedNavigator: 'push',
       ),
       _NavLabVariant(
         id: 2,
         title: 'V2',
         description: 'V1 + TextField โฟกัสอัตโนมัติ (คีย์บอร์ดเปิด)',
-        builder: (context) => const _V2WithKeyboard(),
+        builder: (context) => const V2WithKeyboard(),
         expectedNavigator: 'push',
       ),
       _NavLabVariant(
         id: 3,
         title: 'V3',
         description: 'V2 + PopScope(canPop: true)',
-        builder: (context) => const _V3WithPopScope(),
+        builder: (context) => const V3WithPopScope(),
         expectedNavigator: 'push',
       ),
       _NavLabVariant(
         id: 4,
         title: 'V4',
         description: 'Navigator.of(context, rootNavigator: true).push',
-        builder: (context) => const _V4RootNavigator(),
+        builder: (context) => const V4RootNavigator(),
         expectedNavigator: 'rootNavigator',
       ),
       _NavLabVariant(
         id: 5,
         title: 'V5',
         description: 'showGeneralDialog เต็มจอ',
-        builder: (context) => const _V5GeneralDialog(),
+        builder: (context) => const V5GeneralDialog(),
         expectedNavigator: 'dialog',
       ),
       _NavLabVariant(
         id: 6,
         title: 'V6',
         description: 'showModalBottomSheet (isScrollControlled)',
-        builder: (context) => const _V6BottomSheet(),
+        builder: (context) => const V6BottomSheet(),
         expectedNavigator: 'bottomSheet',
       ),
       _NavLabVariant(
         id: 7,
         title: 'V7',
         description: 'V2 แต่ resizeToAvoidBottomInset: false',
-        builder: (context) => const _V7NoResizeInset(),
+        builder: (context) => const V7NoResizeInset(),
         expectedNavigator: 'push',
       ),
       _NavLabVariant(
         id: 8,
         title: 'V8',
         description: 'SkillCreatePage จริง (ปิด AI, storage จำลอง)',
-        builder: (context) => const _V8SkillCreateNoAI(),
+        builder: (context) => const V8SkillCreateNoAI(),
         expectedNavigator: 'push',
       ),
       _NavLabVariant(
         id: 9,
         title: 'V9',
         description: 'SkillCreatePage จริงแบบ production (AI ตามค่าตั้งค่า)',
-        builder: (context) => const _V9SkillCreateProduction(),
+        builder: (context) => const V9SkillCreateProduction(),
         expectedNavigator: 'push',
       ),
       _NavLabVariant(
         id: 10,
         title: 'V10',
         description: 'หน้าควบคุมต้นฉบับ (ตั้งค่าย่อย/ติดตั้งปลั๊กอิน)',
-        builder: (context) => const _V10ControlPage(),
+        builder: (context) => const V10ControlPage(),
         expectedNavigator: 'push',
       ),
       _NavLabVariant(
         id: 11,
         title: 'V11',
         description: 'แบบในหน้า (inline) — สลับ widget ด้วย state',
-        builder: (context) => const _V11InlineForm(),
+        builder: (context) => const V11InlineForm(),
         expectedNavigator: 'inline',
       ),
     ];
@@ -238,7 +238,6 @@ class _NavLabPageState extends ConsumerState<NavLabPage> {
 
     // Mark as pending
     await prefs.setString('lab:V${variant.id}', 'pending::${stackDepthBefore}:0:false:');
-    await prefs.flush();
 
     if (!mounted) return;
 
@@ -276,7 +275,6 @@ class _NavLabPageState extends ConsumerState<NavLabPage> {
       'lab:V${variant.id}',
       '$status:${result.closedBy}:${result.stackDepthBefore}:${result.stackDepthAfter}:${result.canPop}:$breadcrumbs',
     );
-    await prefs.flush();
 
     if (mounted) setState(() {});
   }

@@ -7,21 +7,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../l10n/l10n.dart';
-import '../../state/app_icons.dart';
-import '../skills/skill_create_page.dart';
-import '../skills/skill_model.dart';
-import '../skills/skill_provider.dart';
-import '../skills/skill_storage.dart';
-import 'nav_lab_page.dart';
+import '../../../l10n/l10n.dart';
+import '../../../state/app_icons.dart';
+import '../../../skills/skill_create_page.dart';
+import '../../../skills/skill_model.dart';
+import '../../../skills/skill_provider.dart';
+import '../../../skills/skill_storage.dart';
 
 /// V1: MaterialPageRoute ธรรมดา (Scaffold เปล่า)
-class _V1PlainRoute extends StatelessWidget {
-  const _V1PlainRoute();
+class V1PlainRoute extends StatelessWidget {
+  const V1PlainRoute({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return _TestScaffold(
+    return TestScaffold(
       title: 'V1: Plain Route',
       description: 'MaterialPageRoute ธรรมดา — Scaffold เปล่า ไม่มีฟอร์ม ไม่มีคีย์บอร์ด',
       onClose: (reason) => Navigator.of(context).pop(reason),
@@ -30,14 +29,14 @@ class _V1PlainRoute extends StatelessWidget {
 }
 
 /// V2: V1 + TextField โฟกัสอัตโนมัติ (คีย์บอร์ดเปิด)
-class _V2WithKeyboard extends StatefulWidget {
-  const _V2WithKeyboard();
+class V2WithKeyboard extends StatefulWidget {
+  const V2WithKeyboard({super.key});
 
   @override
-  State<_V2WithKeyboard> createState() => _V2WithKeyboardState();
+  State<V2WithKeyboard> createState() => V2WithKeyboardState();
 }
 
-class _V2WithKeyboardState extends State<_V2WithKeyboard> {
+class V2WithKeyboardState extends State<V2WithKeyboard> {
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
 
@@ -58,7 +57,7 @@ class _V2WithKeyboardState extends State<_V2WithKeyboard> {
 
   @override
   Widget build(BuildContext context) {
-    return _TestScaffold(
+    return TestScaffold(
       title: 'V2: With Keyboard',
       description: 'มี TextField โฟกัสอัตโนมัติ — คีย์บอร์ดเปิดอยู่',
       onClose: (reason) => Navigator.of(context).pop(reason),
@@ -78,17 +77,16 @@ class _V2WithKeyboardState extends State<_V2WithKeyboard> {
 }
 
 /// V3: V2 + PopScope(canPop: true)
-class _V3WithPopScope extends StatefulWidget {
-  const _V3WithPopScope();
+class V3WithPopScope extends StatefulWidget {
+  const V3WithPopScope({super.key});
 
   @override
-  State<_V3WithPopScope> createState() => _V3WithPopScopeState();
+  State<V3WithPopScope> createState() => V3WithPopScopeState();
 }
 
-class _V3WithPopScopeState extends State<_V3WithPopScope> {
+class V3WithPopScopeState extends State<V3WithPopScope> {
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
-  bool _popInvoked = false;
 
   @override
   void initState() {
@@ -111,12 +109,11 @@ class _V3WithPopScopeState extends State<_V3WithPopScope> {
       canPop: true,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
-          _popInvoked = true;
           FocusManager.instance.primaryFocus?.unfocus();
           Navigator.of(context).pop('back-popScope');
         }
       },
-      child: _TestScaffold(
+      child: TestScaffold(
         title: 'V3: PopScope(canPop: true)',
         description: 'V2 + PopScope ที่อนุญาตให้ปิดด้วยปุ่มย้อนกลับระบบ',
         onClose: (reason) => Navigator.of(context).pop(reason),
@@ -137,14 +134,14 @@ class _V3WithPopScopeState extends State<_V3WithPopScope> {
 }
 
 /// V4: Navigator.of(context, rootNavigator: true).push
-class _V4RootNavigator extends StatefulWidget {
-  const _V4RootNavigator();
+class V4RootNavigator extends StatefulWidget {
+  const V4RootNavigator({super.key});
 
   @override
-  State<_V4RootNavigator> createState() => _V4RootNavigatorState();
+  State<V4RootNavigator> createState() => V4RootNavigatorState();
 }
 
-class _V4RootNavigatorState extends State<_V4RootNavigator> {
+class V4RootNavigatorState extends State<V4RootNavigator> {
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
 
@@ -165,7 +162,7 @@ class _V4RootNavigatorState extends State<_V4RootNavigator> {
 
   @override
   Widget build(BuildContext context) {
-    return _TestScaffold(
+    return TestScaffold(
       title: 'V4: Root Navigator',
       description: 'ใช้ Navigator.of(context, rootNavigator: true).push — เปิดบน root navigator',
       onClose: (reason) => Navigator.of(context, rootNavigator: true).pop(reason),
@@ -185,12 +182,12 @@ class _V4RootNavigatorState extends State<_V4RootNavigator> {
 }
 
 /// V5: showGeneralDialog เต็มจอ
-class _V5GeneralDialog extends StatelessWidget {
-  const _V5GeneralDialog();
+class V5GeneralDialog extends StatelessWidget {
+  const V5GeneralDialog({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return _TestScaffold(
+    return TestScaffold(
       title: 'V5: General Dialog',
       description: 'showGeneralDialog เต็มจอ — ไม่ใช่ route ธรรมดา',
       onClose: (reason) => Navigator.of(context).pop(reason),
@@ -199,12 +196,12 @@ class _V5GeneralDialog extends StatelessWidget {
 }
 
 /// V6: showModalBottomSheet (isScrollControlled)
-class _V6BottomSheet extends StatelessWidget {
-  const _V6BottomSheet();
+class V6BottomSheet extends StatelessWidget {
+  const V6BottomSheet({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return _TestScaffold(
+    return TestScaffold(
       title: 'V6: Bottom Sheet',
       description: 'showModalBottomSheet isScrollControlled — แบบ bottom sheet',
       onClose: (reason) => Navigator.of(context).pop(reason),
@@ -213,14 +210,14 @@ class _V6BottomSheet extends StatelessWidget {
 }
 
 /// V7: V2 แต่ resizeToAvoidBottomInset: false
-class _V7NoResizeInset extends StatefulWidget {
-  const _V7NoResizeInset();
+class V7NoResizeInset extends StatefulWidget {
+  const V7NoResizeInset({super.key});
 
   @override
-  State<_V7NoResizeInset> createState() => _V7NoResizeInsetState();
+  State<V7NoResizeInset> createState() => V7NoResizeInsetState();
 }
 
-class _V7NoResizeInsetState extends State<_V7NoResizeInset> {
+class V7NoResizeInsetState extends State<V7NoResizeInset> {
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
 
@@ -293,19 +290,19 @@ class _V7NoResizeInsetState extends State<_V7NoResizeInset> {
 }
 
 /// V8: SkillCreatePage จริง (ปิด AI, storage จำลอง)
-class _V8SkillCreateNoAI extends ConsumerWidget {
-  const _V8SkillCreateNoAI();
+class V8SkillCreateNoAI extends ConsumerWidget {
+  const V8SkillCreateNoAI({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Provide a fake storage that doesn't persist
     return ProviderScope(
       overrides: [
-        skillStorageProvider.overrideWith((ref) => _FakeSkillStorage()),
+        skillStorageProvider.overrideWith((ref) => const FakeSkillStorage()),
         // Disable AI summarization
         forkSkillsAISummarizationProvider.overrideWith((ref) => false),
       ],
-      child: SkillCreatePage(
+      child: const SkillCreatePage(
         initialSkill: null,
         draftTexts: null,
         draftText: null,
@@ -315,8 +312,8 @@ class _V8SkillCreateNoAI extends ConsumerWidget {
 }
 
 /// V9: SkillCreatePage จริงแบบ production (AI ตามค่าตั้งค่า)
-class _V9SkillCreateProduction extends ConsumerWidget {
-  const _V9SkillCreateProduction();
+class V9SkillCreateProduction extends ConsumerWidget {
+  const V9SkillCreateProduction({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -329,31 +326,31 @@ class _V9SkillCreateProduction extends ConsumerWidget {
 }
 
 /// V10: หน้าควบคุมต้นฉบับ (ตั้งค่าย่อย/ติดตั้งปลั๊กอิน)
-class _V10ControlPage extends StatelessWidget {
-  const _V10ControlPage();
+class V10ControlPage extends StatelessWidget {
+  const V10ControlPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     // Find a real settings page that has a form + save button
     // For now, create a representative page
-    return _TestScaffold(
+    return TestScaffold(
       title: 'V10: Control Page (Original)',
       description: 'หน้าตั้งค่าจริงที่มีฟอร์ม+บันทึก — เปิดแบบเดียวกับ SkillCreatePage',
       onClose: (reason) => Navigator.of(context).pop(reason),
-      child: const _ControlPageForm(),
+      child: const ControlPageForm(),
     );
   }
 }
 
 /// V11: แบบในหน้า (inline) — สลับ widget ด้วย state
-class _V11InlineForm extends StatefulWidget {
-  const _V11InlineForm();
+class V11InlineForm extends StatefulWidget {
+  const V11InlineForm({super.key});
 
   @override
-  State<_V11InlineForm> createState() => _V11InlineFormState();
+  State<V11InlineForm> createState() => V11InlineFormState();
 }
 
-class _V11InlineFormState extends State<_V11InlineForm> {
+class V11InlineFormState extends State<V11InlineForm> {
   bool _showForm = true;
   final _controller = TextEditingController();
 
@@ -440,8 +437,8 @@ class _V11InlineFormState extends State<_V11InlineForm> {
 }
 
 /// Fake storage for V8 that doesn't persist
-class _FakeSkillStorage extends SkillStorage {
-  _FakeSkillStorage() : super._internal();
+class FakeSkillStorage extends SkillStorage {
+  const FakeSkillStorage();
 
   @override
   Future<void> init() async {
@@ -458,13 +455,14 @@ class _FakeSkillStorage extends SkillStorage {
 }
 
 /// Reusable test scaffold with standard close buttons
-class _TestScaffold extends StatelessWidget {
+class TestScaffold extends StatelessWidget {
   final String title;
   final String description;
-  final String Function(String) onClose;
+  final void Function(String) onClose;
   final Widget? child;
 
-  const _TestScaffold({
+  const TestScaffold({
+    super.key,
     required this.title,
     required this.description,
     required this.onClose,
@@ -503,7 +501,7 @@ class _TestScaffold extends StatelessWidget {
                   child: FilledButton(
                     onPressed: () async {
                       await Future.delayed(const Duration(milliseconds: 300));
-                      if (mounted) onClose('save');
+                      onClose('save');
                     },
                     child: const Text('บันทึก (รอ 300ms)'),
                   ),
@@ -518,14 +516,14 @@ class _TestScaffold extends StatelessWidget {
 }
 
 /// Simple form for V10 control page
-class _ControlPageForm extends StatefulWidget {
-  const _ControlPageForm();
+class ControlPageForm extends StatefulWidget {
+  const ControlPageForm({super.key});
 
   @override
-  State<_ControlPageForm> createState() => _ControlPageFormState();
+  State<ControlPageForm> createState() => ControlPageFormState();
 }
 
-class _ControlPageFormState extends State<_ControlPageForm> {
+class ControlPageFormState extends State<ControlPageForm> {
   final _controller = TextEditingController();
 
   @override

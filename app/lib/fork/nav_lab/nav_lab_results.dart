@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'nav_lab_observer.dart';
+
 /// Collects device and build metadata for the lab report.
 class NavLabDeviceInfo {
   final String deviceModel;
