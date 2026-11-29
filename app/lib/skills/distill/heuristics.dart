@@ -2,6 +2,7 @@
 // Dart ล้วน: ไม่พึ่ง Flutter / I/O / เครือข่าย → ทดสอบได้ง่าย
 
 import 'package:dsh_client/dsh_client.dart';
+import '../skill_model.dart';
 
 // ───────── 1) ชนิดตัวอักษร + ตัดข้อความไม่ให้ขาดกลางสระ/วรรณยุกต์ไทย ─────────
 bool _isThai(int c) => c >= 0x0E00 && c <= 0x0E7F;
@@ -327,6 +328,82 @@ Map<String, String> varsOf(String code) {
   return parseAssignments(lines.join('\n'));
 }
 
+/// Extract user inputs from script variables
+/// Only extracts: constants or ${N:-default} parameters
+/// Skips: computed from $(...), composed from other vars, secret names
+/// Max 6 inputs
+List<SkillInput> extractUserInputs(String code, Map<String, String> vars) {
+  final inputs = <SkillInput>[];
+  final secretPatterns = [RegExp(r'KEY$', caseSensitive: false), RegExp(r'TOKEN$', caseSensitive: false), RegExp(r'SECRET$', caseSensitive: false), RegExp(r'PASSWORD$', caseSensitive: false)];
+  
+  for (final entry in vars.entries) {
+    if (inputs.length >= 6) break;
+    
+    final key = entry.key;
+    final value = entry.value;
+    
+    // Skip secret names
+    if (secretPatterns.any((p) => p.hasMatch(key))) continue;
+    
+    // Check if value is a constant or ${N:-default} (not computed from $(...) or other vars)
+    // A constant: no $, no backticks, no command substitution
+    // A ${N:-default}: starts with ${ and contains :- but no command substitution
+    final isConstant = !value.contains(r'$(') && !value.contains('`') && !value.contains(r'${') && !RegExp(r'\$\w+').hasMatch(value);
+    final isPositionalDefault = RegExp(r'^\$\{\d+:?-[^}]*\}$').hasMatch(value);
+    
+    if (!isConstant && !isPositionalDefault) continue;
+    
+    // Infer type
+    SkillInputType type;
+    if (RegExp(r'^[\d]+$').hasMatch(value)) {
+      type = SkillInputType.number;
+    } else if (value.contains('/') || value.startsWith('~')) {
+      type = SkillInputType.path;
+    } else {
+      type = SkillInputType.text;
+    }
+    
+    // For positional defaults ${N:-default}, extract the default value
+    String defaultValue = value;
+    String hint = 'Enter value for $key';
+    if (isPositionalDefault) {
+      final match = RegExp(r'^\$\{\d+:?-([^}]*)\}$').firstMatch(value);
+      if (match != null) {
+        defaultValue = match.group(1)!;
+      }
+    }
+    
+    inputs.add(SkillInput(
+      key: key,
+      label: key.replaceAll('_', ' ').replaceAllMapped(RegExp(r'[A-Z]'), (m) => ' ${m.group(0)}').trim(),
+      hint: hint,
+      type: type,
+      required: false,
+      defaultValue: defaultValue,
+    ));
+  }
+  
+  return inputs;
+}
+
+// ───────── 4b) Date command expansion (strftime → pattern) ─────────
+// Must run BEFORE variable expansion and sanitization
+final _dateCmd = RegExp(r'\$\(\s*date\s+\+([^)]*)\)');
+
+String strftimeToPattern(String f) {
+  const map = {
+    'Y': 'YYYY', 'y': 'YY', 'm': 'MM', 'd': 'DD',
+    'H': 'HH', 'M': 'MM', 'S': 'SS',
+    'F': 'YYYY-MM-DD', 'T': 'HH:MM:SS',
+  };
+  return f.replaceAllMapped(RegExp(r'%([YymdHMSFT])'), (m) => map[m.group(1)]!);
+}
+
+String expandDate(String s) => s.replaceAllMapped(_dateCmd, (m) {
+  final f = m.group(1)!.replaceAll('"', '').replaceAll("'", '').trim();
+  return strftimeToPattern(f);
+});
+
 final _dateSub = RegExp(r'\$\(\s*date[^)]*\)');
 final _varRef = RegExp(
     r'\$\{([A-Za-z_][A-Za-z0-9_]*)(?::?[-=][^}]*)?\}|\$([A-Za-z_][A-Za-z0-9_]*)');
@@ -334,7 +411,9 @@ final _varRef = RegExp(
 String expandVars(String s, Map<String, String> vars,
     {String dateLabel = '‹วันเวลา›'}) {
   var out = s;
-  // First: expand variables recursively (up to 4 passes for nested refs)
+  // First: expand date commands (strftime → pattern)
+  out = expandDate(out);
+  // Second: expand variables recursively (up to 4 passes for nested refs)
   for (var i = 0; i < 4; i++) {
     final next = out.replaceAllMapped(_varRef, (m) {
       final name = m.group(1) ?? m.group(2)!;
@@ -344,7 +423,7 @@ String expandVars(String s, Map<String, String> vars,
     if (next == out) break;
     out = next;
   }
-  // Then: replace any remaining date commands (including those from var values)
+  // Third: replace any remaining date commands (fallback)
   out = out.replaceAll(_dateSub, dateLabel);
   return out;
 }
@@ -819,6 +898,7 @@ class DistilledDraft {
     this.constraints = const [],
     this.tools = const [],
     this.script,
+    this.userInputs = const [],
   });
   final String? name;
   final String? goal;
@@ -827,6 +907,7 @@ class DistilledDraft {
   final List<String> constraints;
   final List<String> tools;
   final String? script; // เก็บเป็นไฟล์แนบ ไม่ใส่ในช่องข้อความ
+  final List<SkillInput> userInputs;
 }
 
 DistilledDraft distillScript({
@@ -843,6 +924,9 @@ DistilledDraft distillScript({
   
   // ─── 2) แยกตัวแปร ───────────────────────────────────────────────────
   final vars = varsOf(code);
+  
+  // ─── 2b) แยก user inputs จากตัวแปร ─────────────────────────────────
+  final userInputs = extractUserInputs(code, vars);
   
   // ─── 3) แยกขั้นตอนจากสคริปต์ ───────────────────────────────────────
   final rawSteps = parseScript(code, lex, allowCjkLabels: allowCjk);
@@ -916,6 +1000,7 @@ DistilledDraft distillScript({
     constraints: cleanConstraints,
     tools: cleanTools,
     script: code.isEmpty ? null : code,
+    userInputs: userInputs,
   );
 }
 
@@ -993,6 +1078,9 @@ DistilledDraft distillTurn({
   // ─── 3) Build steps based on source ──────────────────────────────────
   final steps = <StepDraft>[];
   final vars = varsOf(code);
+  
+  // ─── 3b) Extract user inputs from variables ─────────────────────────
+  final userInputs = extractUserInputs(code, vars);
   
   switch (source) {
     case StepSource.writtenFile:
@@ -1101,6 +1189,7 @@ DistilledDraft distillTurn({
     constraints: cleanConstraints,
     tools: cleanTools,
     script: code.isEmpty ? null : code,
+    userInputs: userInputs,
   );
 }
 

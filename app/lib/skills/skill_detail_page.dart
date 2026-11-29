@@ -63,12 +63,15 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
   }
 
   /// Single exit point for all pop paths — prevents double pop during animation.
-  void _safePop<T extends Object?>([T? result]) {
+  void _safePop<T extends Object?>([T? result]) async {
     if (_isPopping || !mounted) return;
     final route = ModalRoute.of(context);
     if (route == null || !route.isCurrent) return; // Already popping or not top route
     _isPopping = true;
     FocusManager.instance.primaryFocus?.unfocus();
+    // Wait for keyboard animation to complete before popping to avoid black screen
+    await WidgetsBinding.instance.endOfFrame.first;
+    if (!mounted) return;
     Navigator.of(context).pop(result);
   }
 
