@@ -2,12 +2,11 @@
 // This is a throwaway test to validate architecture before building full SkillExecutor
 // Run with: flutter test test/skills/tool_execution_poc_test.dart
 // Requires: DSH server running at DSH_TEST_URL or default http://127.0.0.1:3080
-// If no server is available, tests are skipped (not failed) so CI doesn't block.
+// If no server is available, tests are properly skipped so CI shows them as skipped.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:dsh_client/dsh_client.dart';
 
 void main() {
@@ -28,8 +27,10 @@ void main() {
       } catch (e) {
         // Server not available - mark as unavailable, tests will be skipped
         serverAvailable = false;
-        debugPrint('DSH server not available at $launchUrl: $e');
-        debugPrint('Skipping ToolExecutionPoC tests.');
+        // ignore: avoid_print
+        print('DSH server not available at $launchUrl: $e');
+        // ignore: avoid_print
+        print('Skipping ToolExecutionPoC tests - server unavailable.');
       }
     });
 
@@ -44,7 +45,7 @@ void main() {
 
     test('create isolated session', () async {
       if (!serverAvailable) {
-        return; // Skip test
+        skip('DSH server not available at $launchUrl');
       }
       final session = await client.createSession(cwd: '/tmp/skill_poc');
       expect(session.sessionId, isNotEmpty);
@@ -53,7 +54,7 @@ void main() {
 
     test('execute tool via Agent prompt - bash echo', () async {
       if (!serverAvailable) {
-        return; // Skip test
+        skip('DSH server not available at $launchUrl');
       }
       final requestId = await client.prompt(
         sessionId,
@@ -80,7 +81,7 @@ void main() {
 
     test('cancellation stops execution', () async {
       if (!serverAvailable) {
-        return; // Skip test
+        skip('DSH server not available at $launchUrl');
       }
       final requestId = await client.prompt(
         sessionId,
@@ -103,7 +104,7 @@ void main() {
 
     test('timeout enforcement', () async {
       if (!serverAvailable) {
-        return; // Skip test
+        skip('DSH server not available at $launchUrl');
       }
       final requestId = await client.prompt(
         sessionId,
