@@ -92,6 +92,7 @@ class SkillDistillController extends Notifier<DistillState> {
       state = state.copyWith(
         status: DistillStatus.ready,
         progress: 1.0,
+        errorCode: AiErrorCode.clientNull,
       );
       return;
     }
@@ -103,6 +104,7 @@ class SkillDistillController extends Notifier<DistillState> {
       state = state.copyWith(
         status: DistillStatus.ready,
         progress: 1.0,
+        errorCode: AiErrorCode.cancelled, // User disabled AI
       );
       return;
     }
@@ -147,6 +149,7 @@ class SkillDistillController extends Notifier<DistillState> {
       state = state.copyWith(
         status: DistillStatus.cancelled,
         aiProposedSkill: null,
+        errorCode: AiErrorCode.cancelled,
         progress: 0.0,
       );
     } on TimeoutException {
@@ -156,15 +159,36 @@ class SkillDistillController extends Notifier<DistillState> {
         status: DistillStatus.ready,
         aiProposedSkill: null,
         error: 'AI summarization timed out, using rule-based draft',
+        errorCode: AiErrorCode.timeout,
         progress: 1.0,
       );
     } catch (e) {
       // Other errors - keep rule-based, mark as ready with error
       if (_isDisposed) return;
+      
+      AiErrorCode errorCode;
+      String errorMessage;
+      
+      final errorStr = e.toString().toLowerCase();
+      if (errorStr.contains('transport') || errorStr.contains('connection') || errorStr.contains('socket') || errorStr.contains('http')) {
+        errorCode = AiErrorCode.transportFail;
+        errorMessage = 'AI transport failed: $e';
+      } else if (errorStr.contains('json') || errorStr.contains('format') || errorStr.contains('parse')) {
+        errorCode = AiErrorCode.notJson;
+        errorMessage = 'AI response format invalid: $e';
+      } else if (errorStr.contains('validat') || errorStr.contains('schema')) {
+        errorCode = AiErrorCode.validationFail;
+        errorMessage = 'AI validation failed: $e';
+      } else {
+        errorCode = AiErrorCode.transportFail; // Default to transport fail
+        errorMessage = 'AI summarization failed: $e';
+      }
+      
       state = state.copyWith(
         status: DistillStatus.ready,
         aiProposedSkill: null,
-        error: 'AI summarization failed: $e',
+        error: errorMessage,
+        errorCode: errorCode,
         progress: 1.0,
       );
     }

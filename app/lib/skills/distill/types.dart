@@ -13,13 +13,15 @@ class DistillState {
     this.skill,
     this.aiProposedSkill,
     this.error,
+    this.errorCode,
     this.progress = 0.0,
   });
 
   final DistillStatus status;
   final Skill? skill;              // Rule-based draft (instant)
   final Skill? aiProposedSkill;    // AI-validated proposal (async)
-  final String? error;
+  final String? error;             // Human-readable error message
+  final AiErrorCode? errorCode;    // Machine-readable error code for UI
   final double progress;
 
   DistillState copyWith({
@@ -27,6 +29,7 @@ class DistillState {
     Skill? skill,
     Skill? aiProposedSkill,
     String? error,
+    AiErrorCode? errorCode,
     double? progress,
   }) {
     return DistillState(
@@ -34,12 +37,23 @@ class DistillState {
       skill: skill ?? this.skill,
       aiProposedSkill: aiProposedSkill ?? this.aiProposedSkill,
       error: error ?? this.error,
+      errorCode: errorCode ?? this.errorCode,
       progress: progress ?? this.progress,
     );
   }
 }
 
 enum DistillStatus { idle, running, ready, failed, cancelled }
+
+/// AI Summarization error codes for precise user feedback
+enum AiErrorCode {
+  clientNull,       // Not connected / no active DshClient
+  transportFail,    // DshClient transport error
+  timeout,          // 25s timeout reached
+  notJson,          // AI response doesn't match schema
+  validationFail,   // DraftValidator rejected all fields
+  cancelled,        // User cancelled via CancelToken
+}
 
 /// Input for distillation
 @immutable
