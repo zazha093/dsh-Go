@@ -100,6 +100,7 @@ enum SettingsPageId {
   diagnostics,
   about,
   account,
+  navLab,
 }
 
 /// One engine setting a spot anchors: the field [key] in any of [namespaces]
@@ -642,6 +643,14 @@ final _pages = <SettingsPageMeta>[
     parent: SettingsPageId.engineParams,
     keywords: (l) => l.searchKwPluginInventory,
     links: const ['plugin-inventory'],
+  ),
+  SettingsPageMeta(
+    SettingsPageId.navLab,
+    title: (l) => l.navLabTitle,
+    parent: SettingsPageId.engineParams,
+    keywords: (l) => l.searchKwNavLab,
+    links: const ['nav-lab'],
+    condition: SpotCondition.localHost,
   ),
   SettingsPageMeta(
     SettingsPageId.allFeatures,
@@ -1193,6 +1202,14 @@ abstract final class Spots {
     field: const SpotField(['bash-sandbox', 'pwsh-sandbox'], 'timeoutMs'),
     condition: SpotCondition.engineField,
   );
+  static final navLab = SettingSpot(
+    'nav-lab',
+    page: SettingsPageId.navLab,
+    title: (l) => l.navLabTitle,
+    keywords: (l) => l.searchKwNavLab,
+    link: 'nav-lab',
+    condition: SpotCondition.localHost,
+  );
 
   // 关于 dsh-go.
   static final version = SettingSpot(
@@ -1298,6 +1315,7 @@ final _rows = <SettingSpot>[
   Spots.subagentDepth,
   Spots.parallelCalls,
   Spots.commandTimeout,
+  Spots.navLab,
   Spots.version,
   Spots.updateCheck,
   Spots.updateAuto,

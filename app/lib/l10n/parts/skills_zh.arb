@@ -127,5 +127,7 @@
   "skillsPrivacyNoticeTitle": "隐私提示",
   "skillsPrivacyNoticeMessage": "聊天消息将发送到配置的模型进行 AI 总结。此功能需要活动连接。您可以在菜单中禁用 AI 总结。",
   "skillsPrivacyNoticeAccept": "接受",
-  "skillsPrivacyNoticeDecline": "禁用 AI 总结"
+  "skillsPrivacyNoticeDecline": "禁用 AI 总结",
+  "navLabTitle": "导航实验室",
+  "searchKwNavLab": "实验室,测试,导航,黑屏"
 }
