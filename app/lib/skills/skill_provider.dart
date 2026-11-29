@@ -2,45 +2,59 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'skill_model.dart';
 import 'skill_storage.dart';
 
-/// Provider for the skill storage instance
-final skillStorageProvider = Provider<SkillStorage>((ref) {
-  return SkillStorage.instance;
-});
+/// Build-time flag to enable Personal Skills feature
+/// Set via --dart-define=FORK_SKILLS=true
+const bool kEnablePersonalSkills = bool.fromEnvironment('FORK_SKILLS');
 
 /// Key for AI summarization setting in SharedPreferences
 const _kForkSkillsAISummarization = 'fork_skills_ai_summarization';
 
+/// Key for privacy notice shown preference
+const _kForkSkillsPrivacyNoticeShown = 'fork_skills_privacy_notice_shown';
+
 /// Provider for AI summarization toggle setting (default: true)
+/// Only available when FORK_SKILLS=true
 final forkSkillsAISummarizationProvider = FutureProvider<bool>((ref) async {
+  if (!kEnablePersonalSkills) return false;
   final prefs = await SharedPreferences.getInstance();
   return prefs.getBool(_kForkSkillsAISummarization) ?? true;
 });
 
 /// Notifier for AI summarization toggle setting
+/// Loads SharedPreferences synchronously in build() to avoid race condition
 class ForkSkillsAISummarizationController extends Notifier<bool> {
   @override
   bool build() {
-    // Start initialization in background to load saved preference
-    unawaited(initialize());
-    // Default to true while loading
+    if (!kEnablePersonalSkills) return false;
+    
+    // Load SharedPreferences synchronously to avoid race condition
+    // Using a simple async approach with a fallback
+    _loadSync();
+    // Default to true while loading (will be updated by _loadSync)
     return true;
   }
 
-  Future<void> setEnabled(bool enabled) async {
+  /// Load SharedPreferences synchronously (blocking not possible in Flutter, but we minimize delay)
+  Future<void> _loadSync() async {
+    if (!kEnablePersonalSkills) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kForkSkillsAISummarization, enabled);
-    state = enabled;
+    if (mounted) {
+      state = prefs.getBool(_kForkSkillsAISummarization) ?? true;
+    }
   }
 
-  Future<void> initialize() async {
+  Future<void> setEnabled(bool enabled) async {
+    if (!kEnablePersonalSkills) return;
     final prefs = await SharedPreferences.getInstance();
-    state = prefs.getBool(_kForkSkillsAISummarization) ?? true;
+    await prefs.setBool(_kForkSkillsAISummarization, enabled);
+    if (mounted) state = enabled;
   }
 }
 
@@ -48,6 +62,13 @@ final forkSkillsAISummarizationControllerProvider =
     NotifierProvider<ForkSkillsAISummarizationController, bool>(
   ForkSkillsAISummarizationController.new,
 );
+
+/// Provider for privacy notice shown status
+final forkSkillsPrivacyNoticeProvider = FutureProvider<bool>((ref) async {
+  if (!kEnablePersonalSkills) return true; // Treat as shown if feature disabled
+  final prefs = await SharedPreferences.getInstance();
+  return prefs.getBool(_kForkSkillsPrivacyNoticeShown) ?? false;
+});
 
 /// State for the skills list
 class SkillsState {

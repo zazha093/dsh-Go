@@ -11,10 +11,11 @@ import '../state/chat_state.dart' show chatProvider;
 import '../state/connection_state.dart';
 import '../ui/theme/app_icons.dart' as app_icons;
 import 'skill_model.dart';
-import 'skill_provider.dart';
+import 'skill_provider.dart' show kEnablePersonalSkills;
 import 'skill_distill.dart';
 import 'skill_distill_controller.dart';
 import 'distill/types.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'widgets/form_field.dart';
 import 'widgets/section_title.dart';
 import 'widgets/user_inputs_editor.dart';
@@ -99,6 +100,82 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
     _breadcrumbs.add('[$timestamp] $event${source != null ? ' source=$source' : ''} ai=$fieldsFromAi rules=$fieldsFromRules');
     // Keep only last 50 breadcrumbs
     if (_breadcrumbs.length > 50) _breadcrumbs.removeAt(0);
+  }
+
+  /// Copy last 50 breadcrumbs to clipboard (no chat content, no secrets)
+  void _copyBreadcrumbsToClipboard(BuildContext context) {
+    final logs = _breadcrumbs.join('\n');
+    Clipboard.setData(ClipboardData(text: logs));
+    _logBreadcrumb('logs:copied', source: 'user');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.skillsAICopyLogsSuccess)),
+    );
+  }
+
+  /// Test AI Summarization with a simple prompt requesting {"ok":true}
+  Future<void> _testAISummarization(WidgetRef ref, BuildContext context) async {
+    _logBreadcrumb('ai:test', source: 'user');
+    
+    final stopwatch = Stopwatch()..start();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.skillsAITesting)),
+    );
+
+    try {
+      // Get DshClient from active connection
+      final client = ref.read(activeConnectionProvider).value?.client;
+      if (client == null) {
+        throw StateError('No active connection');
+      }
+
+      final aiSummarizer = AiSummarizer(
+        client: client,
+        config: AiSummarizerConfig(
+          locale: 'en',
+        ),
+      );
+
+      final result = await aiSummarizer.summarize(
+        userMessage: 'Test AI summarization. Reply with JSON: {"ok":true}',
+        aiResponse: null,
+        toolCallsWithArgs: [],
+        sessionTitle: 'AI Test',
+      ).timeout(const Duration(seconds: 15), onTimeout: () {
+        throw TimeoutException('Test timed out');
+      });
+
+      stopwatch.stop();
+      _logBreadcrumb('ai:test_ok', source: 'user', fieldsFromAi: _countNonNullFields(result.skill));
+      
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${l10n.skillsAITestSuccess} (${stopwatch.elapsedMilliseconds}ms)'),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    } on TimeoutException {
+      stopwatch.stop();
+      _logBreadcrumb('ai:test_timeout', source: 'user');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.skillsAITestTimeout} (${stopwatch.elapsedMilliseconds}ms)')),
+      );
+    } on StateError catch (e) {
+      stopwatch.stop();
+      _logBreadcrumb('ai:test_client_null', source: 'user');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.skillsAITestClientNull}: ${e.message}')),
+      );
+    } catch (e) {
+      stopwatch.stop();
+      _logBreadcrumb('ai:test_error', source: 'user');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.skillsAITestError}: $e')),
+      );
+    }
   }
 
   @override
@@ -479,26 +556,43 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
             }, // Allow close even during loading (emergency exit)
           ),
           actions: [
-            // AI Summarization toggle (Phase 5)
+            // AI Summarization toggle & tools (Phase 5)
             Consumer(
               builder: (context, ref, _) {
                 final aiEnabled = ref.watch(forkSkillsAISummarizationControllerProvider);
-                return PopupMenuButton<bool>(
+                return PopupMenuButton<String>(
                   icon: Icon(
                     app_icons.AppIcons.askAi,
                     color: aiEnabled ? colors.primary : colors.onSurfaceVariant,
                   ),
                   tooltip: l10n.skillsUseAISummarization,
                   onSelected: (value) {
-                    ref.read(forkSkillsAISummarizationControllerProvider.notifier).setEnabled(value);
-                    _logBreadcrumb('settings:ai_summarization', source: 'appbar', fieldsFromAi: value ? 1 : 0);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(value ? l10n.skillsAISummarizeSuccess : l10n.skillsAISummarizeError)),
-                    );
+                    switch (value) {
+                      case 'enable_ai':
+                        ref.read(forkSkillsAISummarizationControllerProvider.notifier).setEnabled(true);
+                        _logBreadcrumb('settings:ai_summarization', source: 'appbar', fieldsFromAi: 1);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.skillsAISummarizeSuccess)),
+                        );
+                        break;
+                      case 'disable_ai':
+                        ref.read(forkSkillsAISummarizationControllerProvider.notifier).setEnabled(false);
+                        _logBreadcrumb('settings:ai_summarization', source: 'appbar', fieldsFromAi: 0);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.skillsAISummarizeError)),
+                        );
+                        break;
+                      case 'test_ai':
+                        _testAISummarization(ref, context);
+                        break;
+                      case 'copy_logs':
+                        _copyBreadcrumbsToClipboard(context);
+                        break;
+                    }
                   },
                   itemBuilder: (context) => [
-                    PopupMenuItem<bool>(
-                      value: true,
+                    PopupMenuItem<String>(
+                      value: 'enable_ai',
                       enabled: !aiEnabled,
                       child: Row(
                         children: [
@@ -508,8 +602,8 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
                         ],
                       ),
                     ),
-                    PopupMenuItem<bool>(
-                      value: false,
+                    PopupMenuItem<String>(
+                      value: 'disable_ai',
                       enabled: aiEnabled,
                       child: Row(
                         children: [
@@ -519,6 +613,29 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
                         ],
                       ),
                     ),
+                    if (kEnablePersonalSkills) ...[
+                      const PopupMenuDivider(),
+                      PopupMenuItem<String>(
+                        value: 'test_ai',
+                        child: Row(
+                          children: [
+                            Icon(app_icons.AppIcons.flask, size: 18, color: colors.secondary),
+                            const SizedBox(width: 12),
+                            Text(l10n.skillsAITestSummarization),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'copy_logs',
+                        child: Row(
+                          children: [
+                            Icon(app_icons.AppIcons.contentCopy, size: 18, color: colors.secondary),
+                            const SizedBox(width: 12),
+                            Text(l10n.skillsAICopyLogs),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 );
               },
@@ -833,7 +950,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
                       ),
                     ] else if (distillState.error != null) ...[
                       Text(
-                        '${l10n.skillsAISummarizeError}: ${distillState.error}',
+                        '${l10n.skillsAISummarizeError} [${distillState.errorCode?.name ?? 'unknown'}]: ${distillState.error}',
                         style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
                       ),
                     ] else ...[
