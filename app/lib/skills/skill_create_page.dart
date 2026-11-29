@@ -622,7 +622,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
                         value: 'test_ai',
                         child: Row(
                           children: [
-                            Icon(app_icons.AppIcons.magicWand, size: 18, color: colors.secondary),
+                            Icon(app_icons.AppIcons.generateMedia, size: 18, color: colors.secondary),
                             const SizedBox(width: 12),
                             Text(l10n.skillsAITestSummarization),
                           ],
