@@ -7,6 +7,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'dart:async';
 import 'dart:io';
+import 'dart:foundation';
 import 'package:dsh_client/dsh_client.dart';
 
 void main() {
@@ -27,10 +28,8 @@ void main() {
       } catch (e) {
         // Server not available - mark as unavailable, tests will be skipped
         serverAvailable = false;
-        // ignore: avoid_print
-        print('DSH server not available at $launchUrl: $e');
-        // ignore: avoid_print
-        print('Skipping ToolExecutionPoC tests.');
+        debugPrint('DSH server not available at $launchUrl: $e');
+        debugPrint('Skipping ToolExecutionPoC tests.');
       }
     });
 

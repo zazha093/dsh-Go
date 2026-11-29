@@ -377,7 +377,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
   }
 
   /// Single exit point for all pop paths — prevents double pop during animation.
-  void _safePop<T extends Object?>([T? result]) {
+  void _safePop<T extends Object?>([T? result]) async {
     if (_isPopping || !mounted) return;
     final route = ModalRoute.of(context);
     if (route == null || !route.isCurrent) return; // Already popping or not top route
@@ -391,6 +391,9 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
     
     _isPopping = true;
     FocusManager.instance.primaryFocus?.unfocus();
+    // Allow keyboard animation to complete before popping to avoid black screen
+    await Future.delayed(const Duration(milliseconds: 120));
+    if (!mounted) return;
     Navigator.of(context).pop(result);
   }
 
@@ -688,29 +691,6 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
         ),
         const SizedBox(height: 16),
 
-        // Warning about secrets
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.orange.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
-          ),
-          child: Row(
-            children: [
-              const Icon(app_icons.AppIcons.warning, color: Colors.orange),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  l10n.skillsSecretsWarning,
-                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.orange),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
         // Dry Run Preview (for executable kind)
         if (_kind == 'executable') ...[
           DryRunPreview(
@@ -900,6 +880,28 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
             ),
           ),
         ],
+        // Warning about secrets (moved here to avoid duplicate rendering)
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.orange.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            children: [
+              const Icon(app_icons.AppIcons.warning, color: Colors.orange),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.skillsSecretsWarning,
+                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.orange),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
         // Normal form
         _buildForm(),
       ],
@@ -1048,7 +1050,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
         SnackBar(content: Text(e.toString())),
       );
     } finally {
-      if (mounted && !_isPopping) setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
