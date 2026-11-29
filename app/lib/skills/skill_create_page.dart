@@ -106,10 +106,11 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
   /// Copy last 50 breadcrumbs to clipboard (no chat content, no secrets)
   void _copyBreadcrumbsToClipboard(BuildContext context) {
     final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
     final logs = _breadcrumbs.join('\n');
     Clipboard.setData(ClipboardData(text: logs));
     _logBreadcrumb('logs:copied', source: 'user');
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       SnackBar(content: Text(l10n.skillsAICopyLogsSuccess)),
     );
   }
@@ -117,10 +118,11 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
   /// Test AI Summarization with a simple prompt requesting {"ok":true}
   Future<void> _testAISummarization(WidgetRef ref, BuildContext context) async {
     final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
     _logBreadcrumb('ai:test', source: 'user');
     
     final stopwatch = Stopwatch()..start();
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       SnackBar(content: Text(l10n.skillsAITesting)),
     );
 
@@ -151,7 +153,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
       _logBreadcrumb('ai:test_ok', source: 'user', fieldsFromAi: _countNonNullFields(result.skill));
       
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text('${l10n.skillsAITestSuccess} (${stopwatch.elapsedMilliseconds}ms)'),
           duration: const Duration(seconds: 5),
@@ -161,21 +163,21 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
       stopwatch.stop();
       _logBreadcrumb('ai:test_timeout', source: 'user');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text('${l10n.skillsAITestTimeout} (${stopwatch.elapsedMilliseconds}ms)')),
       );
     } on StateError catch (e) {
       stopwatch.stop();
       _logBreadcrumb('ai:test_client_null', source: 'user');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text('${l10n.skillsAITestClientNull}: ${e.message}')),
       );
     } catch (e) {
       stopwatch.stop();
       _logBreadcrumb('ai:test_error', source: 'user');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text('${l10n.skillsAITestError}: $e')),
       );
     }
