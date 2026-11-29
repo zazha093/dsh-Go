@@ -479,8 +479,10 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
     _isPopping = true;
     try {
       FocusManager.instance.primaryFocus?.unfocus();
-      // Wait for keyboard animation frame (consistent with _closeOnce)
+      // Wait for keyboard animation frame + allow keyboard dismissal to complete (200ms)
       await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      await Future.delayed(const Duration(milliseconds: 200));
       if (!mounted) return;
       Navigator.of(context).pop(result);
     } finally {
@@ -501,8 +503,10 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
     _logBreadcrumb('nav:close', source: 'closeOnce', fieldsFromAi: nav.canPop() ? 1 : 0);
     if (nav.canPop()) {
       FocusManager.instance.primaryFocus?.unfocus();
-      // Wait for keyboard animation frame
+      // Wait for keyboard animation frame + allow keyboard dismissal to complete (200ms)
       await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      await Future.delayed(const Duration(milliseconds: 200));
       if (!mounted) return;
       nav.pop();
     }

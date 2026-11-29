@@ -75,8 +75,10 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
     _isPopping = true;
     try {
       FocusManager.instance.primaryFocus?.unfocus();
-      // Wait for keyboard animation to complete before popping to avoid black screen
+      // Wait for keyboard animation frame + allow keyboard dismissal to complete (200ms)
       await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      await Future.delayed(const Duration(milliseconds: 200));
       if (!mounted) return;
       Navigator.of(context).pop(result);
     } finally {
@@ -96,8 +98,10 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
     final nav = Navigator.of(context);
     if (nav.canPop()) {
       FocusManager.instance.primaryFocus?.unfocus();
-      // Wait for keyboard animation frame
+      // Wait for keyboard animation frame + allow keyboard dismissal to complete (200ms)
       await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      await Future.delayed(const Duration(milliseconds: 200));
       if (!mounted) return;
       nav.pop();
     }
