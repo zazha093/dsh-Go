@@ -2,26 +2,14 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-/// Navigation Lab — systematic black screen isolation for Personal Skills.
-/// Hidden behind FORK_SKILLS. Access via Settings → "ทดสอบการนำทาง" (next to AI summarization test).
-///
-/// Variants V1–V11 isolate: route type, keyboard, PopScope, navigator, dialog, sheet, insets,
-/// real SkillCreatePage (no AI), production SkillCreatePage, control page, inline form.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../ui/theme/app_icons.dart';
-import '../../../skills/skill_create_page.dart';
-import '../../../skills/skill_provider.dart';
-import '../../../skills/skill_model.dart';
-import '../../../skills/skill_storage.dart';
 import 'nav_lab_variants.dart';
 import 'nav_lab_observer.dart';
-
-/// Entry point for the Navigation Lab.
 class NavLabPage extends ConsumerStatefulWidget {
   const NavLabPage({super.key});
 
@@ -168,11 +156,11 @@ class _NavLabPageState extends ConsumerState<NavLabPage> {
     }
     final text = buffer.toString();
     await prefs.setString('lab:results_copy', text);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('คัดลอกผลแล้ว — วางได้ที่ไหนก็ได้')),
-      );
-    }
+    if (!mounted) return;
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('คัดลอกผลแล้ว — วางได้ที่ไหนก็ได้')),
+    );
   }
 
   String _getDeviceInfo() {
@@ -186,7 +174,6 @@ class _NavLabPageState extends ConsumerState<NavLabPage> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
         title: Text('ห้องทดลองนำทาง (Nav Lab)'),
@@ -241,15 +228,19 @@ class _NavLabPageState extends ConsumerState<NavLabPage> {
 
     if (!mounted) return;
 
-    final closedBy = await Navigator.of(context).push<String>(
+    // Capture navigator before async gap
+    final navigator = Navigator.of(context);
+    final closedBy = await navigator.push<String>(
       MaterialPageRoute(
         builder: variant.builder,
-        settings: RouteSettings(name: '/nav_lab/V${variant.id}'),
+        settings: RouteSettings(name: '/nav_lab/V$variant.id'),
       ),
     );
 
+    if (!mounted) return;
+
     final stackDepthAfter = navObserver.currentStackDepth;
-    final canPop = Navigator.of(context).canPop();
+    final canPop = navigator.canPop();
     final breadcrumbs = navObserver.getBreadcrumbs();
 
     String status;
@@ -273,7 +264,7 @@ class _NavLabPageState extends ConsumerState<NavLabPage> {
     _results[variant.id] = result;
     await prefs.setString(
       'lab:V${variant.id}',
-      '$status:${result.closedBy}:${result.stackDepthBefore}:${result.stackDepthAfter}:${result.canPop}:$breadcrumbs',
+      '$status:$result.closedBy:$result.stackDepthBefore:$result.stackDepthAfter:$result.canPop:$breadcrumbs',
     );
 
     if (mounted) setState(() {});

@@ -2,17 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-/// Navigation Lab Variants — V1 through V11 implementations.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../l10n/l10n.dart';
 import '../../../ui/theme/app_icons.dart';
 import '../../../skills/skill_create_page.dart';
-import '../../../skills/skill_model.dart';
 import '../../../skills/skill_provider.dart';
-import '../../../skills/skill_storage.dart';
 
 /// V1: MaterialPageRoute ธรรมดา (Scaffold เปล่า)
 class V1PlainRoute extends StatelessWidget {
@@ -275,7 +270,9 @@ class V7NoResizeInsetState extends State<V7NoResizeInset> {
                   child: FilledButton(
                     onPressed: () async {
                       await Future.delayed(const Duration(milliseconds: 300));
-                      if (mounted) Navigator.of(context).pop('save');
+                      if (!mounted) return;
+                      if (!context.mounted) return;
+                      Navigator.of(context).pop('save');
                     },
                     child: const Text('บันทึก (รอ 300ms)'),
                   ),
@@ -539,7 +536,9 @@ class ControlPageFormState extends State<ControlPageForm> {
               child: FilledButton(
                 onPressed: () async {
                   await Future.delayed(const Duration(milliseconds: 300));
-                  if (mounted) Navigator.of(context).pop('save');
+                  if (!mounted) return;
+                  if (!context.mounted) return;
+                  Navigator.of(context).pop('save');
                 },
                 child: const Text('บันทึก (รอ 300ms)'),
               ),
