@@ -389,6 +389,7 @@ enum SkillInputType {
   select,
   boolean,
   multiline,
+  path,
 }
 
 /// Category for skill filtering

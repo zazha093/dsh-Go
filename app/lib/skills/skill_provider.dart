@@ -19,6 +19,11 @@ const _kForkSkillsAISummarization = 'fork_skills_ai_summarization';
 /// Key for privacy notice shown preference
 const _kForkSkillsPrivacyNoticeShown = 'fork_skills_privacy_notice_shown';
 
+/// Provider for the skill storage instance
+final skillStorageProvider = Provider<SkillStorage>((ref) {
+  return SkillStorage.instance;
+});
+
 /// Provider for AI summarization toggle setting (default: true)
 /// Only available when FORK_SKILLS=true
 final forkSkillsAISummarizationProvider = FutureProvider<bool>((ref) async {
@@ -30,9 +35,16 @@ final forkSkillsAISummarizationProvider = FutureProvider<bool>((ref) async {
 /// Notifier for AI summarization toggle setting
 /// Loads SharedPreferences synchronously in build() to avoid race condition
 class ForkSkillsAISummarizationController extends Notifier<bool> {
+  bool _disposed = false;
+
   @override
   bool build() {
     if (!kEnablePersonalSkills) return false;
+    
+    // Listen for disposal
+    ref.onDispose(() {
+      _disposed = true;
+    });
     
     // Load SharedPreferences synchronously to avoid race condition
     // Using a simple async approach with a fallback
@@ -45,7 +57,7 @@ class ForkSkillsAISummarizationController extends Notifier<bool> {
   Future<void> _loadSync() async {
     if (!kEnablePersonalSkills) return;
     final prefs = await SharedPreferences.getInstance();
-    if (mounted) {
+    if (!_disposed) {
       state = prefs.getBool(_kForkSkillsAISummarization) ?? true;
     }
   }
@@ -54,7 +66,7 @@ class ForkSkillsAISummarizationController extends Notifier<bool> {
     if (!kEnablePersonalSkills) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kForkSkillsAISummarization, enabled);
-    if (mounted) state = enabled;
+    if (!_disposed) state = enabled;
   }
 }
 

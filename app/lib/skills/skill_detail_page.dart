@@ -70,7 +70,7 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
     _isPopping = true;
     FocusManager.instance.primaryFocus?.unfocus();
     // Wait for keyboard animation to complete before popping to avoid black screen
-    await WidgetsBinding.instance.endOfFrame.first;
+    await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
     Navigator.of(context).pop(result);
   }
