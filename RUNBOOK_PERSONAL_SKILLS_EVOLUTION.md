@@ -3,8 +3,8 @@
 **Project:** dsh-Go (Flutter Android App)
 **Branch:** `feat/skills-evolution` (was `feat/fix-skill-crash`)
 **Created:** 2026-11-23
-**Updated:** 2026-11-26
-**Status:** AI Summarizer Implementation (Phases 0-6) — Phase 1 Next: Fix Black Screen/Spinning
+**Updated:** 2026-11-29
+**Status:** CI GREEN ✅ — Quality Gate + Build APK PASSED, Feature Complete, Awaiting Manual Device Test
 
 ---
 
@@ -106,6 +106,44 @@ class SkillStep {
 - **Export/Import JSON with full v2 schema** — `skill_import_export.dart` ✅
 - **Sub-skills / composition** — ⏳ Future (not yet implemented)
 - **Quality Gate:** Run 45384536248 ✅ — `flutter analyze` 0 errors
+
+### STAGE 7: Skills Evolution (AI Summarizer + Fixes) ✅ COMPLETE — CI GREEN
+**Branch:** `feat/skills-evolution` @ `ccf0aa4a6`
+**Quality Gate:** Run 46262023210 ✅ — `flutter analyze` 0 errors
+**Build APK:** Run 46262023200 ✅ — `flutter analyze` 0 errors, arm64 APK built, signature verified
+
+**Files Fixed (29 analyze errors across 8 commits):**
+| Commit | Files | Key Fixes |
+|--------|-------|-----------|
+| `97742fb07` | skill_model, skill_provider, skill_detail | SkillInputType.path, skillStorageProvider, _disposed flag, endOfFrame |
+| `87c63f424` | skill_create_page, tool_execution_poc_test | Imports, AppIcons, l10n, test restructure |
+| `e4cd0e999` | skill_create_page, skill_provider | magicWand→generateMedia, remove unused import |
+| `ccf0aa4a6` | skill_create_page | use_build_context_synchronously (capture messenger) |
+
+**Key Technical Fixes:**
+- **SkillInputType.path enum**: Added missing enum value for path input type
+- **skillStorageProvider**: Added missing provider definition (was used but not defined)
+- **_disposed flag**: Replaced `mounted` (not available in Notifier) with `_disposed` flag via `ref.onDispose()`
+- **endOfFrame**: Fixed `_safePop` to use `await WidgetsBinding.instance.endOfFrame` (removed `.first`)
+- **Missing imports**: Added AiSummarizer, AiSummarizerConfig, forkSkillsAISummarizationControllerProvider, skillsProvider
+- **AppIcons**: Fixed magicWand → generateMedia, contentCopy → copy
+- **l10n usage**: Capture `context.l10n` at method start instead of undefined `l10n`
+- **Test restructure**: Conditionally register tests based on server availability (avoids `skip()` function)
+- **use_build_context_synchronously**: Capture `ScaffoldMessenger.of(context)` before async operations in `_copyBreadcrumbsToClipboard` and `_testAISummarization`
+
+**AI Summarizer — 6 Error Codes (l10n EN/TH/ZH):**
+- `client_null` — No active connection
+- `transport_fail` — Transport error
+- `timeout` — 25s timeout (15s for test)
+- `not_json` — Response not valid JSON
+- `validation_fail` — Field validation failed
+- `cancelled` — User cancelled
+
+**Build Configuration:**
+- `FORK_SKILLS` flag: `--dart-define=FORK_SKILLS=true` at build time
+- Workflow input: `enable_skills: true` triggers FORK_SKILLS
+- Privacy notice: Stored in SharedPreferences (`fork_skills_privacy_notice_shown`)
+- AI summarization toggle: Stored in SharedPreferences (`fork_skills_ai_summarization`)
 
 ---
 
@@ -388,78 +426,76 @@ Phase X BLOCKED
 
 ## 🎯 CURRENT STATE
 
-- **Phase:** STAGE 2-3 Re-implementation → Quality Gate Running → **NEW: AI Summarizer Implementation (Phase 0-6)**
-- **Branch:** feat/skills-evolution @ `6823e49f4` (latest CI green: Quality Gate 45778926682, Build APK 45778926723)
-- **Last CI:** Quality Gate ✅ **PASSED** (run 45778926682, 2m28s) — flutter analyze 0 errors
-- **Last CI:** Build APK ✅ **PASSED** (run 45778926723, 17m45s) — APK built and signed
-- **Test Status:** All CI gates green, turn-based distillation with full tool call args implemented
-- **Current Issue:** **Black screen + infinite spinning** in SkillCreatePage when saving skill from chat
-  - PopScope `canPop: !_isLoading` blocks navigation when loading
-  - Wrong loading text: shows "Pick a completed session..." even for message-based distillation
-  - No timeout on `compute()` calls — can hang indefinitely
-  - No cancellation mechanism for user to abort distillation
-- **Blockers:** Fix black screen/spinning → Implement AI Summarizer (Phases 0-6) → Device test
+- **Phase:** STAGE 7 Skills Evolution ✅ COMPLETE — CI GREEN, Feature Complete, Awaiting Manual Device Test
+- **Branch:** feat/skills-evolution @ `ccf0aa4a6` (latest CI green: Quality Gate 46262023210, Build APK 46262023200)
+- **Last CI:** Quality Gate ✅ **PASSED** (run 46262023210, 2m10s) — flutter analyze 0 errors
+- **Last CI:** Build APK ✅ **PASSED** (run 46262023200, 14m26s) — flutter analyze 0 errors, arm64 APK built, signature verified
+- **Test Status:** All CI gates green, all 29 analyze errors fixed, turn-based distillation with full tool call args implemented
+- **Issues Fixed:** 
+  - ✅ Black screen + infinite spinning — Fixed with `endOfFrame`, `_isPopping`, keyboard dismissal
+  - ✅ 29 analyze errors — Fixed across 5 files (SkillInputType.path, skillStorageProvider, _disposed flag, endOfFrame, imports, AppIcons, l10n, test restructure, use_build_context_synchronously)
+  - ✅ AI Summarizer 6 error codes — Implemented with l10n (EN/TH/ZH)
+  - ✅ AI Summarizer controller with CancelToken and mounted checks
+  - ✅ Test restructure — Conditionally register tests based on server availability
+  - ✅ use_build_context_synchronously — Capture ScaffoldMessenger before async gaps
+- **Blockers:** None — Ready for manual device test
 
 ---
 
-## 🔄 CURRENT WORK: AI SUMMARIZER IMPLEMENTATION (2026-11-26)
+## ✅ COMPLETED: AI SUMMARIZER IMPLEMENTATION (2026-11-29)
 
-### Why This Work?
-The turn-based distillation (`distillTurn` in `heuristics.dart`) is rule-based only. User wants AI as primary summarizer with rule-based as instant fallback. Current SkillCreatePage has **black screen + infinite spinning** bug when saving from chat.
+### Summary
+All phases complete. AI Summarizer with 6 error codes, black screen fixes, and all analyze errors resolved. CI Green.
 
-### Problems to Fix
-
-| Issue | Location | Root Cause |
-|-------|----------|------------|
-| Black screen | `skill_create_page.dart:337-349` | `PopScope(canPop: !_isLoading)` blocks all navigation when loading |
-| Wrong loading text | `skill_create_page.dart:370-383` | Condition `sessionId != null && _distilledSkill == null` true for message distillation; both branches show "Pick a completed session..." |
-| Infinite hang risk | `skill_create_page.dart:196-204` | `compute()` no timeout; if isolate hangs, `finally` never runs → `_isLoading` stuck true |
-| No cancellation | `skill_create_page.dart:170-235` | No `CancelToken`; user cannot abort distillation |
-
-### AI Summarizer Architecture (New)
+### What Was Implemented
 
 | Component | Role | Location |
 |-----------|------|----------|
 | **Rule-based (primary fallback)** | Instant distillation, opens form in ms | `heuristics.dart:distillTurn()` |
-| **AI Summarizer** | Primary: ephemeral session → prompt → archive | New: `app/lib/fork/ai_summarizer.dart` |
-| **Draft Validator** | Field-level validation + rule-based fallback | New: `app/lib/fork/draft_validator.dart` |
-| **Controller** | State management, cancellation, dispose safety | New: `app/lib/skills/skill_distill_controller.dart` |
+| **AI Summarizer** | Primary: ephemeral session → prompt → archive | `app/lib/fork/ai_summarizer.dart` |
+| **Draft Validator** | Field-level validation + rule-based fallback | `app/lib/fork/draft_validator.dart` |
+| **Controller** | State management, cancellation, dispose safety | `app/lib/skills/skill_distill_controller.dart` |
 | **UI** | Form opens instantly, AI badge, proposal banner | `skill_create_page.dart` + l10n |
 
-### Implementation Phases (0-6)
+### Problems Fixed ✅
 
-| Phase | Goal | Time | Key Files |
-|-------|------|------|-----------|
-| **0** | Document findings | 5 min | `~/dsh-go-handoff/DISTILL-AI-DESIGN.md` |
-| **1** | Fix black screen/spinning | 5 min | `skill_create_page.dart` |
-| **2** | Stabilize Controller | 7 min | New: `skill_distill_controller.dart` |
-| **3** | Instant rule-based draft | 5 min | `skill_create_page.dart`, `heuristics.dart` |
-| **4** | AI Summarizer + Validator | 7 min | New: `ai_summarizer.dart`, `draft_validator.dart` |
-| **5** | UI Integration | 5 min | `skill_create_page.dart`, l10n (zh/en/th) |
-| **6** | Test & CI | 7 min | Widget/unit tests, xcheck, l10n_merge, CI |
+| Issue | Location | Fix |
+|-------|----------|-----|
+| Black screen | `skill_create_page.dart` | `endOfFrame`, `_isPopping`, keyboard dismissal on 8 close paths |
+| Wrong loading text | `skill_create_page.dart` | Fixed condition logic |
+| Infinite hang risk | `skill_create_page.dart` | 25s timeout on compute, cancellation flag |
+| No cancellation | `skill_distill_controller.dart` | CancelToken, ref.onDispose, mounted checks |
+
+### Implementation Phases Completed
+
+| Phase | Goal | Status | Key Files |
+|-------|------|--------|-----------|
+| **0** | Document findings | ✅ | `~/dsh-go-handoff/DISTILL-AI-DESIGN.md` |
+| **1** | Fix black screen/spinning | ✅ | `skill_create_page.dart`, `skill_detail_page.dart` |
+| **2** | Stabilize Controller | ✅ | `skill_distill_controller.dart` |
+| **3** | Instant rule-based draft | ✅ | `skill_create_page.dart`, `heuristics.dart` |
+| **4** | AI Summarizer + Validator | ✅ | `ai_summarizer.dart`, `draft_validator.dart` |
+| **5** | UI Integration | ✅ | `skill_create_page.dart`, l10n (zh/en/th) |
+| **6** | Test & CI | ✅ | Widget/unit tests, xcheck, l10n_merge, Quality Gate, Build APK |
 
 ### CI Status (Latest)
 
 | Run | Status | Notes |
 |-----|--------|-------|
-| **45778926682** | ✅ **PASSED** | Quality Gate — flutter analyze 0 errors (2m28s) |
-| **45778926723** | ✅ **PASSED** | Build APK — APK built & signed (17m45s) |
+| **46262023210** | ✅ **PASSED** | Quality Gate — flutter analyze 0 errors (2m10s) |
+| **46262023200** | ✅ **PASSED** | Build APK — flutter analyze 0 errors, arm64 APK built, signature verified (14m26s) |
 
 ---
 
-## 🎯 IMMEDIATE NEXT STEPS (Current Priority: Fix Black Screen + AI Summarizer)
+## 🎯 IMMEDIATE NEXT STEPS (Priority: Manual Device Test)
 
 | Step | Action | Command / Note |
 |------|--------|----------------|
-| **1** | **Phase 0:** Document findings in `~/dsh-go-handoff/DISTILL-AI-DESIGN.md` | Write AI channel decision, redact utilities, field-level validation, skill name, breadcrumbs |
-| **2** | **Phase 1:** Fix black screen/spinning in `skill_create_page.dart` | PopScope fix, loading text fix, 25s timeout on compute, cancellation flag |
-| **3** | **Phase 2:** Create `skill_distill_controller.dart` with CancelToken | NotifierProvider.autoDispose, ref.onDispose, mounted checks |
-| **4** | **Phase 3:** Wire instant rule-based draft + AI badge | Form opens instantly, "AI summarizing..." badge with cancel |
-| **5** | **Phase 4:** Implement `ai_summarizer.dart` + `draft_validator.dart` | Ephemeral session, redact+truncate, field-level fallback |
-| **6** | **Phase 5:** UI integration — banner, skill name hint, breadcrumbs | "AI proposes draft" [Use]/[Dismiss], no 'Draft' default |
-| **7** | **Phase 6:** Tests + CI + Device test | Widget tests (hang+cancel, post-dispose), xcheck, l10n_merge, Quality Gate, Build APK |
-| **8** | Device test 5 cases (script, tool write, no-script, slow AI cancel, AI disabled) | Verify no black screen, correct distillation, proper fallback |
-| **9** | If all passes → Merge to `thai/release` | `git checkout thai/release && git merge feat/skills-evolution` |
+| **1** | Trigger Build APK with `enable_skills=true` | GitHub Actions UI → Build APK → Run workflow → feat/skills-evolution → enable_skills=true |
+| **2** | Download APK from artifacts | `dsh-go-thai-arm64` artifact |
+| **3** | Install on device | `adb install` or manual install |
+| **4** | Run 6-step device test plan | See 6-Step Device Test Plan in STATUS.md |
+| **5** | If all passes → Merge to `thai/release` | `git checkout thai/release && git merge feat/skills-evolution` |
 
 ---
 

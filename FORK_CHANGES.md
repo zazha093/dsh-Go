@@ -97,6 +97,56 @@
 
 ---
 
+## 2.7 Personal Skills Evolution — Recent Fixes (2026-11-29)
+
+### 2.7.1 Summary
+Feature branch `feat/skills-evolution` — Personal Skills Evolution: rule-based distillation, AI summarizer with 6 error codes, black screen fixes, Build APK passing.
+
+### 2.7.2 Files Changed in This Round
+
+| Commit | File | Lines | Change |
+|--------|------|-------|--------|
+| `97742fb07` | `app/lib/skills/skill_model.dart` | +1 | Added `path` to `SkillInputType` enum |
+| `97742fb07` | `app/lib/skills/skill_provider.dart` | +15 | Added `skillStorageProvider`, replaced `mounted` with `_disposed` flag in `ForkSkillsAISummarizationController` |
+| `97742fb07` | `app/lib/skills/skill_detail_page.dart` | -1 | Fixed `_safePop`: `await WidgetsBinding.instance.endOfFrame` (removed `.first`) |
+| `87c63f424` | `app/lib/skills/skill_create_page.dart` | +108/-113 | Added missing imports (AiSummarizer, AiSummarizerConfig, forkSkillsAISummarizationControllerProvider, skillsProvider), fixed AppIcons (generateMedia, copy), fixed l10n usage (capture context.l10n in methods), restructured test |
+| `87c63f424` | `app/test/skills/tool_execution_poc_test.dart` | +108/-113 | Restructured to conditionally register tests based on server availability (removed `skip()` calls) |
+| `e4cd0e999` | `app/lib/skills/skill_create_page.dart` | +1 | Fixed icon: `generateMedia` instead of `magicWand` |
+| `e4cd0e999` | `app/lib/skills/skill_provider.dart` | -2 | Removed unused `flutter/foundation.dart` import |
+| `ccf0aa4a6` | `app/lib/skills/skill_create_page.dart` | +8/-6 | Fixed `use_build_context_synchronously`: capture `ScaffoldMessenger` before async gaps in `_copyBreadcrumbsToClipboard` and `_testAISummarization` |
+
+### 2.7.3 CI Results
+- **Quality Gate Run 46262023210**: ✅ PASSED — `flutter analyze` 0 errors, test pass
+- **Build APK Run 46262023200**: ✅ PASSED — `flutter analyze` passed, arm64 APK built, signature verified
+
+### 2.7.4 Key Technical Fixes
+- **SkillInputType.path enum**: Added missing enum value for path input type
+- **skillStorageProvider**: Added missing provider definition (was used but not defined)
+- **_disposed flag**: Replaced `mounted` (not available in Notifier) with `_disposed` flag set via `ref.onDispose()`
+- **endOfFrame**: Fixed `_safePop` to use `await WidgetsBinding.instance.endOfFrame` (not `.first`)
+- **Missing imports**: Added AiSummarizer, AiSummarizerConfig, forkSkillsAISummarizationControllerProvider, skillsProvider to skill_create_page.dart
+- **AppIcons**: Fixed magicWand → generateMedia, contentCopy → copy
+- **l10n usage**: Capture `context.l10n` at method start instead of using undefined `l10n`
+- **Test restructure**: Conditionally register tests based on server availability (avoids `skip()` function)
+- **use_build_context_synchronously**: Capture `ScaffoldMessenger.of(context)` before async operations
+
+### 2.7.5 AI Summarizer — 6 Error Codes
+Added to `app/lib/skills/distill/types.dart` and l10n:
+- `client_null` — No active connection
+- `transport_fail` — Transport error
+- `timeout` — 25s timeout (15s for test)
+- `not_json` — Response not valid JSON
+- `validation_fail` — Field validation failed
+- `cancelled` — User cancelled
+
+### 2.7.6 Build Configuration
+- `FORK_SKILLS` flag: `--dart-define=FORK_SKILLS=true` at build time
+- Workflow input: `enable_skills: true` triggers FORK_SKILLS
+- Privacy notice: Stored in SharedPreferences (`fork_skills_privacy_notice_shown`)
+- AI summarization toggle: Stored in SharedPreferences (`fork_skills_ai_summarization`)
+
+---
+
 ## 3. ไฟล์ที่ต้องระวังเมื่อ Sync กับ Upstream
 
 > ไฟล์เหล่านี้มีการแก้ไข fork-only **ต้องเก็บไว้/ปรับใหม่หลัง sync ทุกครั้ง**
