@@ -436,12 +436,19 @@ Map<String, String> expandVarsMap(Map<String, String> vars,
 }
 
 /// Format timestamp pattern for display — adds dashes to compact formats.
-/// E.g., 'YYYYMMDDHHMMSS' → 'YYYY-MM-DD-HHMMSS'
+/// Handles: YYYYMMDDHHMMSS, YYYY-MM-DD-HHMMSS, YYYYMMDD_HHMMSS
+/// All normalized to YYYY-MM-DD-HHMMSS
 String formatTimestampForDisplay(String s) {
-  // Match compact timestamp: YYYYMMDDHHMMSS or similar
-  return s.replaceAllMapped(RegExp(r'(YYYY)(MM)(DD)(HH)(MM)(SS)'), (m) {
+  // Compact: YYYYMMDDHHMMSS → YYYY-MM-DD-HHMMSS
+  var out = s.replaceAllMapped(RegExp(r'(YYYY)(MM)(DD)(HH)(MM)(SS)'), (m) {
     return '${m.group(1)}-${m.group(2)}-${m.group(3)}-${m.group(4)}${m.group(5)}${m.group(6)}';
   });
+  // Already dashed: YYYY-MM-DD-HHMMSS → keep as is (no-op)
+  // Underscore: YYYYMMDD_HHMMSS → YYYY-MM-DD-HHMMSS
+  out = out.replaceAllMapped(RegExp(r'(YYYY)(MM)(DD)[_-](HH)(MM)(SS)'), (m) {
+    return '${m.group(1)}-${m.group(2)}-${m.group(3)}-${m.group(4)}${m.group(5)}${m.group(6)}';
+  });
+  return out;
 }
 
 // ───────── 4c) ฟังก์ชันช่วยเหลือเพิ่มเติม ─────────

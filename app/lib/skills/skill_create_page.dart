@@ -479,8 +479,8 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
     _isPopping = true;
     try {
       FocusManager.instance.primaryFocus?.unfocus();
-      // Allow keyboard animation to complete before popping to avoid black screen
-      await Future.delayed(const Duration(milliseconds: 120));
+      // Wait for keyboard animation frame (consistent with _closeOnce)
+      await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
       Navigator.of(context).pop(result);
     } finally {
