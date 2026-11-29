@@ -223,7 +223,7 @@ class _NavLabPageState extends ConsumerState<NavLabPage> {
     final stackDepthBefore = navObserver.currentStackDepth;
 
     // Mark as pending
-    await prefs.setString('lab:V$variant.id', 'pending::${stackDepthBefore}:0:false:');
+    await prefs.setString('lab:V$variant.id', 'pending::$stackDepthBefore:0:false:');
 
     if (!mounted) return;
 
