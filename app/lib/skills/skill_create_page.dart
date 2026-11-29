@@ -11,10 +11,11 @@ import '../state/chat_state.dart' show chatProvider;
 import '../state/connection_state.dart';
 import '../ui/theme/app_icons.dart' as app_icons;
 import 'skill_model.dart';
-import 'skill_provider.dart' show kEnablePersonalSkills;
+import 'skill_provider.dart' show kEnablePersonalSkills, forkSkillsAISummarizationControllerProvider, skillsProvider;
 import 'skill_distill.dart';
 import 'skill_distill_controller.dart';
 import 'distill/types.dart';
+import '../fork/ai_summarizer.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'widgets/form_field.dart';
 import 'widgets/section_title.dart';
@@ -104,6 +105,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
 
   /// Copy last 50 breadcrumbs to clipboard (no chat content, no secrets)
   void _copyBreadcrumbsToClipboard(BuildContext context) {
+    final l10n = context.l10n;
     final logs = _breadcrumbs.join('\n');
     Clipboard.setData(ClipboardData(text: logs));
     _logBreadcrumb('logs:copied', source: 'user');
@@ -114,6 +116,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
 
   /// Test AI Summarization with a simple prompt requesting {"ok":true}
   Future<void> _testAISummarization(WidgetRef ref, BuildContext context) async {
+    final l10n = context.l10n;
     _logBreadcrumb('ai:test', source: 'user');
     
     final stopwatch = Stopwatch()..start();
@@ -619,7 +622,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
                         value: 'test_ai',
                         child: Row(
                           children: [
-                            Icon(app_icons.AppIcons.flask, size: 18, color: colors.secondary),
+                            Icon(app_icons.AppIcons.magicWand, size: 18, color: colors.secondary),
                             const SizedBox(width: 12),
                             Text(l10n.skillsAITestSummarization),
                           ],
@@ -629,7 +632,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
                         value: 'copy_logs',
                         child: Row(
                           children: [
-                            Icon(app_icons.AppIcons.contentCopy, size: 18, color: colors.secondary),
+                            Icon(app_icons.AppIcons.copy, size: 18, color: colors.secondary),
                             const SizedBox(width: 12),
                             Text(l10n.skillsAICopyLogs),
                           ],

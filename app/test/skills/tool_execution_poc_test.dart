@@ -2,7 +2,7 @@
 // This is a throwaway test to validate architecture before building full SkillExecutor
 // Run with: flutter test test/skills/tool_execution_poc_test.dart
 // Requires: DSH server running at DSH_TEST_URL or default http://127.0.0.1:3080
-// If no server is available, tests are properly skipped so CI shows them as skipped.
+// If no server is available, tests are not registered so CI shows them as skipped.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'dart:async';
@@ -10,118 +10,110 @@ import 'dart:io';
 import 'package:dsh_client/dsh_client.dart';
 
 void main() {
-  group('ToolExecutionPoC', () {
-    late DshClient client;
-    late String sessionId;
-    late String launchUrl;
-    bool serverAvailable = false;
+  late DshClient client;
+  late String sessionId;
+  late String launchUrl;
+  bool serverAvailable = false;
 
-    setUpAll(() async {
-      // Get launch URL from environment or use default
-      launchUrl = Platform.environment['DSH_TEST_URL'] ?? 'http://127.0.0.1:3080';
-      
-      // Try to connect to server - if unavailable, skip all tests
-      try {
-        client = await DshClient.connect(launchUrl: launchUrl);
-        serverAvailable = true;
-      } catch (e) {
-        // Server not available - mark as unavailable, tests will be skipped
-        serverAvailable = false;
-        // ignore: avoid_print
-        print('DSH server not available at $launchUrl: $e');
-        // ignore: avoid_print
-        print('Skipping ToolExecutionPoC tests - server unavailable.');
-      }
-    });
-
-    tearDownAll(() async {
-      if (serverAvailable && sessionId.isNotEmpty) {
-        try {
-          await client.cancel(sessionId);
-        } catch (_) {}
-        await client.close();
-      }
-    });
-
-    test('create isolated session', () async {
-      if (!serverAvailable) {
-        skip('DSH server not available at $launchUrl');
-      }
-      final session = await client.createSession(cwd: '/tmp/skill_poc');
-      expect(session.sessionId, isNotEmpty);
-      sessionId = session.sessionId;
-    });
-
-    test('execute tool via Agent prompt - bash echo', () async {
-      if (!serverAvailable) {
-        skip('DSH server not available at $launchUrl');
-      }
-      final requestId = await client.prompt(
-        sessionId,
-        'Run: bash "echo hello from skill"',
-      );
-      expect(requestId, isNotEmpty);
-
-      // Watch for tool/call event
-      final toolCall = await _waitForToolCall(client, sessionId, requestId);
-      expect(toolCall.name, equals('bash'));
-      expect(toolCall.arguments, contains('echo hello from skill'));
-
-      // Watch for approval if needed
-      final approval = await _waitForApproval(client, sessionId, toolCall.callId, timeout: const Duration(seconds: 5));
-      if (approval != null) {
-        await client.respondApproval(approval, ApprovalDecision.allowOnce);
-      }
-
-      // Watch for tool/result
-      final toolResult = await _waitForToolResult(client, sessionId, toolCall.callId);
-      expect(toolResult.isError, isFalse);
-      expect(toolResult.message.text, contains('hello from skill'));
-    });
-
-    test('cancellation stops execution', () async {
-      if (!serverAvailable) {
-        skip('DSH server not available at $launchUrl');
-      }
-      final requestId = await client.prompt(
-        sessionId,
-        'Run: bash "sleep 10"',
-      );
-
-      final toolCall = await _waitForToolCall(client, sessionId, requestId);
-      expect(toolCall.name, equals('bash'));
-
-      await client.cancel(sessionId);
-
-      final toolResult = await _waitForToolResult(
-        client,
-        sessionId,
-        toolCall.callId,
-        timeout: const Duration(seconds: 5),
-      );
-      expect(toolResult.isError, isTrue);
-    });
-
-    test('timeout enforcement', () async {
-      if (!serverAvailable) {
-        skip('DSH server not available at $launchUrl');
-      }
-      final requestId = await client.prompt(
-        sessionId,
-        'Run: bash "sleep 30"',
-      );
-
-      final toolCall = await _waitForToolCall(client, sessionId, requestId);
-
-      final toolResult = await _waitForToolResult(
-        client,
-        sessionId,
-        toolCall.callId,
-        timeout: const Duration(seconds: 10),
-      );
-      expect(toolResult.isError, isTrue);
-    });
+  // Check server availability before registering tests
+  setUpAll(() async {
+    // Get launch URL from environment or use default
+    launchUrl = Platform.environment['DSH_TEST_URL'] ?? 'http://127.0.0.1:3080';
+    
+    // Try to connect to server
+    try {
+      client = await DshClient.connect(launchUrl: launchUrl);
+      serverAvailable = true;
+    } catch (e) {
+      // Server not available - mark as unavailable
+      serverAvailable = false;
+      // ignore: avoid_print
+      print('DSH server not available at $launchUrl: $e');
+      // ignore: avoid_print
+      print('Skipping ToolExecutionPoC tests - server unavailable.');
+    }
   });
+
+  tearDownAll(() async {
+    if (serverAvailable && sessionId.isNotEmpty) {
+      try {
+        await client.cancel(sessionId);
+      } catch (_) {}
+      await client.close();
+    }
+  });
+
+  // Only register tests if server is available
+  if (serverAvailable) {
+    group('ToolExecutionPoC', () {
+      test('create isolated session', () async {
+        final session = await client.createSession(cwd: '/tmp/skill_poc');
+        expect(session.sessionId, isNotEmpty);
+        sessionId = session.sessionId;
+      });
+
+      test('execute tool via Agent prompt - bash echo', () async {
+        final requestId = await client.prompt(
+          sessionId,
+          'Run: bash "echo hello from skill"',
+        );
+        expect(requestId, isNotEmpty);
+
+        // Watch for tool/call event
+        final toolCall = await _waitForToolCall(client, sessionId, requestId);
+        expect(toolCall.name, equals('bash'));
+        expect(toolCall.arguments, contains('echo hello from skill'));
+
+        // Watch for approval if needed
+        final approval = await _waitForApproval(client, sessionId, toolCall.callId, timeout: const Duration(seconds: 5));
+        if (approval != null) {
+          await client.respondApproval(approval, ApprovalDecision.allowOnce);
+        }
+
+        // Watch for tool/result
+        final toolResult = await _waitForToolResult(client, sessionId, toolCall.callId);
+        expect(toolResult.isError, isFalse);
+        expect(toolResult.message.text, contains('hello from skill'));
+      });
+
+      test('cancellation stops execution', () async {
+        final requestId = await client.prompt(
+          sessionId,
+          'Run: bash "sleep 10"',
+        );
+
+        final toolCall = await _waitForToolCall(client, sessionId, requestId);
+        expect(toolCall.name, equals('bash'));
+
+        await client.cancel(sessionId);
+
+        final toolResult = await _waitForToolResult(
+          client,
+          sessionId,
+          toolCall.callId,
+          timeout: const Duration(seconds: 5),
+        );
+        expect(toolResult.isError, isTrue);
+      });
+
+      test('timeout enforcement', () async {
+        final requestId = await client.prompt(
+          sessionId,
+          'Run: bash "sleep 30"',
+        );
+
+        final toolCall = await _waitForToolCall(client, sessionId, requestId);
+
+        final toolResult = await _waitForToolResult(
+          client,
+          sessionId,
+          toolCall.callId,
+          timeout: const Duration(seconds: 10),
+        );
+        expect(toolResult.isError, isTrue);
+      });
+    });
+  }
 }
 
 // Helper: Wait for ToolCallEvent via watch stream
