@@ -13,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../l10n/l10n.dart';
-import '../../../state/app_icons.dart';
+import '../../../ui/theme/app_icons.dart';
 import '../../../skills/skill_create_page.dart';
 import '../../../skills/skill_provider.dart';
 import '../../../skills/skill_model.dart';

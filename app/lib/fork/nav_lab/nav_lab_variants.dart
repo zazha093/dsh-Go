@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
-import '../../../state/app_icons.dart';
+import '../../../ui/theme/app_icons.dart';
 import '../../../skills/skill_create_page.dart';
 import '../../../skills/skill_model.dart';
 import '../../../skills/skill_provider.dart';
@@ -289,17 +289,15 @@ class V7NoResizeInsetState extends State<V7NoResizeInset> {
   }
 }
 
-/// V8: SkillCreatePage จริง (ปิด AI, storage จำลอง)
+/// V8: SkillCreatePage จริง (ปิด AI)
 class V8SkillCreateNoAI extends ConsumerWidget {
   const V8SkillCreateNoAI({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Provide a fake storage that doesn't persist
+    // Disable AI summarization only
     return ProviderScope(
       overrides: [
-        skillStorageProvider.overrideWith((ref) => const FakeSkillStorage()),
-        // Disable AI summarization
         forkSkillsAISummarizationProvider.overrideWith((ref) => false),
       ],
       child: const SkillCreatePage(
@@ -434,24 +432,6 @@ class V11InlineFormState extends State<V11InlineForm> {
             ),
     );
   }
-}
-
-/// Fake storage for V8 that doesn't persist
-class FakeSkillStorage extends SkillStorage {
-  const FakeSkillStorage();
-
-  @override
-  Future<void> init() async {
-    // No-op
-  }
-
-  @override
-  Future<void> saveAllSkills(List<Skill> skills) async {
-    // No-op - doesn't actually save
-  }
-
-  @override
-  List<Skill> getAllSkills() => [];
 }
 
 /// Reusable test scaffold with standard close buttons
