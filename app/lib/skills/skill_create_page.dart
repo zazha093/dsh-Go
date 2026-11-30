@@ -91,7 +91,6 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
 
   _Phase _phase = _Phase.editing;
 
-  bool _isLoading = false;
   bool _isClosing = false;
   bool _cancelled = false;
   Skill? _distilledSkill;
