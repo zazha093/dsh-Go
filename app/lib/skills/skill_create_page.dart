@@ -1156,7 +1156,6 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
     if (_phase != _Phase.editing) return;
     setState(() {
       _phase = _Phase.saving;
-      _isLoading = true;
     });
 
     try {
@@ -1203,7 +1202,6 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
       if (!mounted) return;
       setState(() {
         _phase = _Phase.editing;
-        _isLoading = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
@@ -1212,7 +1210,6 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
       if (mounted && _phase == _Phase.saving) {
         setState(() {
           _phase = _Phase.editing;
-          _isLoading = false;
         });
       }
     }
