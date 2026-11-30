@@ -28,7 +28,7 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
   late Skill _skill;
   bool _isEditing = false;
   bool _isLoading = false;
-  bool _isPopping = false;
+  bool _isClosing = false;
 
   _Phase _phase = _Phase.viewing;
 
@@ -67,57 +67,45 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
     super.dispose();
   }
 
-  /// Single exit point for all pop paths — prevents double pop during animation.
-  Future<void> _safePop<T extends Object?>([T? result]) async {
-    if (_isPopping || !mounted) return;
-    final route = ModalRoute.of(context);
-    if (route == null || !route.isCurrent) return; // Already popping or not top route
-    _isPopping = true;
-    try {
-      FocusManager.instance.primaryFocus?.unfocus();
-      // Wait for keyboard animation frame + allow keyboard dismissal to complete (200ms)
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-      await Future.delayed(const Duration(milliseconds: 200));
-      if (!mounted) return;
-      Navigator.of(context).pop(result);
-    } finally {
-      _isPopping = false;
-    }
-  }
-
-  /// Single close function for all close paths — uses navigator that opened this page.
-  Future<void> _closeOnce() async {
-    if (_phase == _Phase.closing || !mounted) return;
+  /// Single exit point for ALL pop paths — returns true if pop succeeded.
+  Future<bool> _close({Object? result}) async {
+    if (_isClosing || !mounted) return false;
     if (_phase == _Phase.saving) {
-      // Don't close during saving — let the save complete first
-      return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Saving in progress. Please wait...')),
+      );
+      return false;
     }
 
     final route = ModalRoute.of(context);
     final nav = Navigator.of(context);
 
-    // Safety: only pop if this page is still the current top route
-    // Prevents popping wrong page if context died or dialog/snackbar covering
     if (route == null || !route.isCurrent || !nav.canPop()) {
-      return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Cannot close: page not on top')),
+      );
+      return false;
     }
 
+    _isClosing = true;
     setState(() => _phase = _Phase.closing);
 
-    FocusManager.instance.primaryFocus?.unfocus();
-    // Wait for keyboard animation frame only (no arbitrary delay)
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
+    try {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return false;
 
-    // Re-check after frame: page might have been popped by another path
-    final routeAfter = ModalRoute.of(context);
-    if (routeAfter == null || !routeAfter.isCurrent || !nav.canPop()) {
-      if (mounted) setState(() => _phase = _Phase.editing);
-      return;
+      final routeAfter = ModalRoute.of(context);
+      if (routeAfter == null || !routeAfter.isCurrent || !nav.canPop()) {
+        if (mounted) setState(() => _phase = _Phase.viewing);
+        return false;
+      }
+
+      nav.pop(result);
+      return true;
+    } finally {
+      _isClosing = false;
     }
-
-    nav.pop();
   }
 
   @override
@@ -125,13 +113,11 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
     final l10n = context.l10n;
 
     return PopScope(
-      canPop: false, // We handle pop via _closeOnce()
+      canPop: _phase != _Phase.saving,
       onPopInvokedWithResult: (didPop, result) async {
-        // Always dismiss keyboard before/when popping
         FocusManager.instance.primaryFocus?.unfocus();
         if (!didPop) {
-          // System back pressed - use our close logic
-          await _closeOnce();
+          await _close();
         }
       },
       child: Scaffold(
@@ -357,12 +343,11 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
     final toolsController = TextEditingController(text: _skill.requiredTools.join(', '));
 
     return PopScope(
-      canPop: false, // We handle pop via _closeOnce()
+      canPop: _phase != _Phase.saving,
       onPopInvokedWithResult: (didPop, result) async {
         FocusManager.instance.primaryFocus?.unfocus();
         if (!didPop) {
-          // System back pressed in edit form - use our close logic
-          await _closeOnce();
+          await _close();
         }
       },
       child: SingleChildScrollView(
@@ -494,9 +479,11 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       final l10n = context.l10n;
-      await _safePop(updated);
+      final popped = await _close(result: updated);
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(l10n.skillsSaveSuccess)));
+      if (popped) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.skillsSaveSuccess)));
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -578,8 +565,10 @@ class _SkillDetailPageState extends ConsumerState<SkillDetailPage> {
     );
     if (ok != true || !mounted) return;
     final notifier = ref.read(skillsProvider.notifier); // Capture before pop
-    await _safePop();
-    await notifier.deleteSkill(_skill.id); // Delete after pop to avoid rebuild during animation
+    final popped = await _close();
+    if (popped) {
+      await notifier.deleteSkill(_skill.id); // Delete after pop to avoid rebuild during animation
+    }
   }
 
   Future<void> _runSkill() async {

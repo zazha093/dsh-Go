@@ -92,7 +92,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
   _Phase _phase = _Phase.editing;
 
   bool _isLoading = false;
-  bool _isPopping = false;
+  bool _isClosing = false;
   bool _cancelled = false;
   Skill? _distilledSkill;
   String? _distillError;
@@ -463,69 +463,51 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
     });
   }
 
-  /// Single exit point for all pop paths — prevents double pop during animation.
-  Future<void> _safePop<T extends Object?>([T? result]) async {
-    if (_isPopping || !mounted) return;
-    final route = ModalRoute.of(context);
-    if (route == null || !route.isCurrent) return; // Already popping or not top route
-    
-    // Warn if popping during loading (emergency exit)
-    if (_isLoading) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Distillation in progress. Exiting may lose progress.')),
-      );
-    }
-    
-    _isPopping = true;
-    try {
-      FocusManager.instance.primaryFocus?.unfocus();
-      // Wait for keyboard animation frame + allow keyboard dismissal to complete (200ms)
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-      await Future.delayed(const Duration(milliseconds: 200));
-      if (!mounted) return;
-      Navigator.of(context).pop(result);
-    } finally {
-      _isPopping = false;
-    }
-  }
-
-  /// Single close function for all 8 close paths — uses navigator that opened this page.
-  Future<void> _closeOnce() async {
-    if (_phase == _Phase.closing || !mounted) return;
+  /// Single exit point for ALL pop paths — Save, Cancel, X, System back, PopScope.
+/// Returns true if pop succeeded, false if aborted (shows snackbar).
+  Future<bool> _close({Object? result}) async {
+    if (_isClosing || !mounted) return false;
     if (_phase == _Phase.saving) {
       // Don't close during saving — let the save complete first
-      return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Saving in progress. Please wait...')),
+      );
+      return false;
     }
 
     final route = ModalRoute.of(context);
     final nav = Navigator.of(context);
 
     // Safety: only pop if this page is still the current top route
-    // Prevents popping wrong page (chat/shell) if context died or dialog/snackbar covering
     if (route == null || !route.isCurrent || !nav.canPop()) {
-      _logBreadcrumb('nav:close:aborted', source: 'closeOnce',
-          fieldsFromAi: (route == null ? 1 : 0) + (!route!.isCurrent ? 1 : 0) + (!nav.canPop() ? 1 : 0));
-      return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Cannot close: page not on top')),
+      );
+      return false;
     }
 
+    _isClosing = true;
     setState(() => _phase = _Phase.closing);
 
-    _logBreadcrumb('nav:close', source: 'closeOnce', fieldsFromAi: nav.canPop() ? 1 : 0);
-    FocusManager.instance.primaryFocus?.unfocus();
-    // Wait for keyboard animation frame only (no arbitrary delay)
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
+    try {
+      _logBreadcrumb('nav:close', source: 'close', fieldsFromAi: nav.canPop() ? 1 : 0);
+      FocusManager.instance.primaryFocus?.unfocus();
+      // Wait for keyboard animation frame only (no arbitrary delay)
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return false;
 
-    // Re-check after frame: page might have been popped by another path
-    final routeAfter = ModalRoute.of(context);
-    if (routeAfter == null || !routeAfter.isCurrent || !nav.canPop()) {
-      _logBreadcrumb('nav:close:aborted:post_frame', source: 'closeOnce');
-      if (mounted) setState(() => _phase = _Phase.editing);
-      return;
+      // Re-check after frame: page might have been popped by another path
+      final routeAfter = ModalRoute.of(context);
+      if (routeAfter == null || !routeAfter.isCurrent || !nav.canPop()) {
+        if (mounted) setState(() => _phase = _Phase.editing);
+        return false;
+      }
+
+      nav.pop(result);
+      return true;
+    } finally {
+      _isClosing = false;
     }
-
-    nav.pop();
   }
 
   /// Build loading UI for session distillation with optional error
@@ -582,13 +564,14 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
     final isMessageDistillation = (widget.draftTexts != null && widget.draftTexts!.isNotEmpty) || widget.draftText != null;
 
     return PopScope(
-      canPop: false, // We handle pop via _closeOnce()
+      // Allow system back when not saving; block during save
+      canPop: _phase != _Phase.saving,
       onPopInvokedWithResult: (didPop, result) async {
         // Always dismiss keyboard before/when popping
         FocusManager.instance.primaryFocus?.unfocus();
         if (!didPop) {
           // System back pressed - use our close logic
-          await _closeOnce();
+          await _close();
         }
       },
       child: Scaffold(
@@ -604,8 +587,8 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
             icon: const Icon(app_icons.AppIcons.close),
             onPressed: () {
               _logBreadcrumb('page:close', source: 'appbar');
-              _closeOnce();
-            }, // Allow close even during loading (emergency exit)
+              _close(); // Allow close even during loading (emergency exit)
+            },
           ),
           actions: [
             // AI Summarization toggle & tools (Phase 5)
@@ -720,8 +703,8 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
                         child: OutlinedButton(
                           onPressed: () {
                             _logBreadcrumb('page:close', source: 'bottom_bar');
-                            _closeOnce();
-                          }, // Allow cancel even during loading (emergency exit)
+                            _close(); // Allow cancel even during loading (emergency exit)
+                          },
                           child: Text(l10n.skillsCancel),
                         ),
                       ),
@@ -1209,12 +1192,14 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
 
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
-      await _safePop(skill); // Pop with result; caller shows snackbar
+      final popped = await _close(result: skill); // Pop with result; caller shows snackbar
       // Show snackbar after pop (messenger is still valid)
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.skillsDistillSuccess.replaceFirst('{name}', skill.name))),
-      );
+      if (popped) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.skillsDistillSuccess.replaceFirst('{name}', skill.name))),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
