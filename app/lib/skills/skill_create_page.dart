@@ -497,19 +497,35 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
       // Don't close during saving — let the save complete first
       return;
     }
-    setState(() => _phase = _Phase.closing);
-    
+
+    final route = ModalRoute.of(context);
     final nav = Navigator.of(context);
-    _logBreadcrumb('nav:close', source: 'closeOnce', fieldsFromAi: nav.canPop() ? 1 : 0);
-    if (nav.canPop()) {
-      FocusManager.instance.primaryFocus?.unfocus();
-      // Wait for keyboard animation frame + allow keyboard dismissal to complete (200ms)
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-      await Future.delayed(const Duration(milliseconds: 200));
-      if (!mounted) return;
-      nav.pop();
+
+    // Safety: only pop if this page is still the current top route
+    // Prevents popping wrong page (chat/shell) if context died or dialog/snackbar covering
+    if (route == null || !route.isCurrent || !nav.canPop()) {
+      _logBreadcrumb('nav:close:aborted', source: 'closeOnce',
+          fields: {'route_null': route == null, 'is_current': route?.isCurrent, 'can_pop': nav.canPop()});
+      return;
     }
+
+    setState(() => _phase = _Phase.closing);
+
+    _logBreadcrumb('nav:close', source: 'closeOnce', fieldsFromAi: nav.canPop() ? 1 : 0);
+    FocusManager.instance.primaryFocus?.unfocus();
+    // Wait for keyboard animation frame only (no arbitrary delay)
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+
+    // Re-check after frame: page might have been popped by another path
+    final routeAfter = ModalRoute.of(context);
+    if (routeAfter == null || !routeAfter.isCurrent || !nav.canPop()) {
+      _logBreadcrumb('nav:close:aborted:post_frame', source: 'closeOnce');
+      if (mounted) setState(() => _phase = _Phase.editing);
+      return;
+    }
+
+    nav.pop();
   }
 
   /// Build loading UI for session distillation with optional error

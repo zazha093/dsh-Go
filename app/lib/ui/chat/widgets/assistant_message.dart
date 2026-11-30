@@ -256,7 +256,9 @@ class _AssistantMessageState extends ConsumerState<AssistantMessage> {
             label: l10n.skillsDistillSave,
             hint: l10n.skillsSaveFromMessage, // Reuse the new translation for hint
             onTap: () {
-              Navigator.of(context).pop(); // Close the menu sheet
+              // Capture navigator BEFORE closing the menu sheet (context becomes invalid after pop)
+              final navigator = Navigator.of(context);
+              navigator.pop(); // Close the menu sheet
               // Extract turn/step from rowKey (format: m<turn>.<step>)
               int? turn;
               int? step;
@@ -269,7 +271,7 @@ class _AssistantMessageState extends ConsumerState<AssistantMessage> {
                 }
               }
               // Navigate to SkillCreatePage with selected message text as draft
-              Navigator.of(context).push(
+              navigator.push(
                 MaterialPageRoute(
                   builder: (_) => SkillCreatePage(
                     draftText: text,
