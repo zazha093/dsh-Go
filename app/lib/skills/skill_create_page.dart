@@ -505,7 +505,7 @@ class _SkillCreatePageState extends ConsumerState<SkillCreatePage> {
     // Prevents popping wrong page (chat/shell) if context died or dialog/snackbar covering
     if (route == null || !route.isCurrent || !nav.canPop()) {
       _logBreadcrumb('nav:close:aborted', source: 'closeOnce',
-          fields: {'route_null': route == null, 'is_current': route?.isCurrent, 'can_pop': nav.canPop()});
+          fieldsFromAi: (route == null ? 1 : 0) + (!route!.isCurrent ? 1 : 0) + (!nav.canPop() ? 1 : 0));
       return;
     }
 
