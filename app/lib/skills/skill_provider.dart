@@ -177,6 +177,8 @@ final skillsProvider = NotifierProvider<SkillsController, SkillsState>(() {
 class SkillsController extends Notifier<SkillsState> {
   SkillStorage get _storage => ref.read(skillStorageProvider);
 
+  int _loadGeneration = 0;
+
   @override
   SkillsState build() {
     _load();
@@ -185,14 +187,21 @@ class SkillsController extends Notifier<SkillsState> {
 
   /// Load skills from storage
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
     state = state.copyWith(isLoading: true, error: null);
     try {
       // Run auto-hide check
       await _storage.autoHideSkills();
 
+      // Ignore stale loads: if a newer load has started, abort
+      if (generation != _loadGeneration) return;
+
       final allSkills = _storage.getAllSkills();
       final visible = allSkills.where((s) => !s.hidden).toList();
       final hidden = allSkills.where((s) => s.hidden).toList();
+
+      // Ignore stale loads: if a newer load has started, abort
+      if (generation != _loadGeneration) return;
 
       state = state.copyWith(
         skills: visible,
@@ -200,6 +209,8 @@ class SkillsController extends Notifier<SkillsState> {
         isLoading: false,
       );
     } catch (e) {
+      // Ignore stale loads: if a newer load has started, abort
+      if (generation != _loadGeneration) return;
       state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
