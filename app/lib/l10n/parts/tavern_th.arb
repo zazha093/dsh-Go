@@ -165,7 +165,6 @@
     }
   },
   "tavernPresetNotText": "This file isn't text",
-  "tavernPresetsEmpty": "No presets yet",
   "tavernPresetsEmptyMessage": "Presets exported from SillyTavern as JSON, and dsh-preset-enhance share packages, can be imported.",
   "tavernPresetEnvelope": "Share package",
   "tavernPresetCount": "{count}",
@@ -927,9 +926,7 @@
   "tavernNarrator": "Narrator",
   "tavernSendOptions": "Other ways to send",
   "tavernSendOnly": "Send without a reply",
-  "tavernSendOnlySubtitle": "It goes into the story; no one answers yet",
   "tavernNarrate": "Send as narration",
-  "tavernNarrateSubtitle": "It goes into the story as narration, not as your line",
   "tavernSendFailed": "Couldn't send",
   "tavernStateVariables": "Variables",
   "tavernStateVariablesNote": "What macros like {{setvar}} saved in the card and this chat, as of the current message. Tap one to see it whole or change it.",
@@ -1968,7 +1965,6 @@
   "tavernDrafts": "Drafts",
   "tavernDraftsSubtitle": "Changes wait in a draft until you pick what goes into the real one",
   "tavernDraftsForCard": "Change this card with AI",
-  "tavernDraftsForCardSubtitle": "In a draft; apply what you pick",
   "tavernDraftsEmpty": "No drafts yet",
   "tavernDraftsEmptyOwn": "Start a draft and tell the AI how to change this card.",
   "tavernDraftsEmptyAll": "Start one from a character's page, or from a file: it stays a draft, nothing is imported.",
@@ -2212,5 +2208,27 @@
       }
     }
   },
-  "@@locale": "th"
+  "@@locale": "th",
+  "tavernIslandStoryFailed": "Could not read this message’s data: {reason}",
+  "@tavernIslandStoryFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "tavernIslandStoryWaiting": "Loading this message’s data…",
+  "tavernLibraryNone": "None",
+  "tavernLowPower": "Power-saving pages",
+  "tavernLowPowerSubtitle": "No blur or looping animations in cards' web pages, so the phone runs smoother",
+  "tavernSPresetExternal": "Presets load their own SPreset",
+  "tavernSPresetExternalSubtitle": "By default the built-in SPreset runs and nothing is loaded from the preset author’s site; turn on to let the preset load its own",
+  "tavernStageCost": "About {usd} at DeepSeek's list prices",
+  "@tavernStageCost": {
+    "placeholders": {
+      "usd": {
+        "type": "String"
+      }
+    }
+  }
 }

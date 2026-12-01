@@ -123,5 +123,7 @@
   "searchKwVoiceReading": "read aloud,reading voice,TTS,voice,Stella,Tide,speech",
   "searchNeedsWorkshop": "บิลด์นี้ไม่รวมเวิร์กช็อป",
   "searchKwPetOverlayFraming": "framing,full body,half body",
-  "@@locale": "th"
+  "@@locale": "th",
+  "searchKwPhoneEdgeGlow": "edge glow,glow,light,effect,border",
+  "searchKwPhoneSystemIsland": "island,dynamic island,live updates,floating bar,capsule"
 }

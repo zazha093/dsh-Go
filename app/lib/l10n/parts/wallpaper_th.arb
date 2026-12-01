@@ -24,5 +24,10 @@
   "wallpaperSampleNote": "It cools ลง เร็ว ใน  เย็น, so bring  light jacket.",
   "wallpaperSampleTool": "ตรวจสอบแล้ว 3 weather sources",
   "searchKwWallpaper": "background,background รูปภาพ,Chat background,custom background,backdrop,blur,photo",
-  "@@locale": "th"
+  "@@locale": "th",
+  "wallpaperGuard": "Keep text readable",
+  "wallpaperGuardHint": "Off: blur and brightness follow the sliders exactly, and at 0 you get the original picture",
+  "wallpaperGuardMotionHint": "While an animation plays, only text colours are adjusted; nothing is laid over the picture",
+  "wallpaperPlay": "Play animation",
+  "wallpaperPlayHint": "Shows the first frame when motion is reduced"
 }

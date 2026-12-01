@@ -691,5 +691,13 @@
   "phoneIosReturnHint": "Return to this conversation when the task finishes, then stop the phone-control service.",
   "phoneIosNeedsSetup": "The runner is not ready. Check the local engine and developer setup.",
   "phoneSelfCheckReportHint": "บันทึกเฉพาะเมื่อคุณเลือก รายงานท้องถิ่นมีผลลัพธ์คงที่ ไม่มีสกรีนชอต ข้อความที่รับรู้ ล็อก ข้อมูลบัญชี หรือตัวระบุรัน",
-  "@@locale": "th"
+  "@@locale": "th",
+  "phoneEdgeGlow": "Screen edge glow",
+  "phoneEdgeGlowHint": "Light round the screen while DSH works",
+  "phoneFailureRetryWithTawcroot": "Start with tawcroot",
+  "phoneFailureTawcHint": "PRoot couldn’t run the local engine. Try starting with tawcroot to use your existing runtime and data.",
+  "phoneSystemIsland": "Show in the system island",
+  "phoneSystemIslandHint": "On HyperOS, ColorOS and MagicOS, progress goes into the system's own island instead of the floating bar",
+  "phoneSystemIslandOff": "Turn on Live activity in the notification settings first; until then the floating bar shows",
+  "phoneSystemIslandUnsupported": "This phone has no system island to use; the floating bar shows"
 }

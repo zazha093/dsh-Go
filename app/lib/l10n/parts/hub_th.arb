@@ -337,5 +337,8 @@
       }
     }
   },
-  "@@locale": "th"
+  "@@locale": "th",
+  "hubSessionJobs": "Jobs",
+  "hubSessionTokenSpeed": "tokens/sec",
+  "hubTabJobs": "Jobs"
 }

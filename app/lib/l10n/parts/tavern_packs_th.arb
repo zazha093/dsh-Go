@@ -45,7 +45,6 @@
   "tavernPackWithdrawnLabel": "Withdrawn",
   "tavernPackShowWithdrawn": "Show withdrawn versions",
   "tavernPackScopeGlobal": "On everywhere",
-  "tavernPackScopeGlobalSubtitle": "Packs every chat uses",
   "tavernPackScopeCharacter": "This character's packs",
   "tavernPackScopeChat": "This chat's packs",
   "tavernPackForCardSubtitle": "Used by every chat with this card",

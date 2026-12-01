@@ -1050,5 +1050,7 @@
   "botsPetOverlayFramingFull": "ร่างกายเต็ม",
   "botsPetOverlayFramingHalf": "ครึ่งร่างกาย",
   "botsPetMakeSubtitle": "เปลี่ยน GIF สติ๊กเกอร์ หรือธีมเป็นแพ็กสัตว์เลี้ยง",
-  "@@locale": "th"
+  "@@locale": "th",
+  "botsPetPinkFish": "Pink fish",
+  "botsTerminalShowKeyboard": "Show keyboard"
 }

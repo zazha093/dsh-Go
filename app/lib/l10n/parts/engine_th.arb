@@ -715,5 +715,10 @@
   "engineProviderHeaderDuplicate": "ชื่อส่วนหัวต้องไม่ซ้ำ (ไม่สนใจตัวพิมพ์ใหญ่เล็ก)",
   "engineProviderHeaderLocked": "จัดการโดยเอนจิน การตั้งค่าเดิมจะถูกเก็บไว้",
   "engineProviderHeaderAdd": "เพิ่มส่วนหัว",
-  "@@locale": "th"
+  "@@locale": "th",
+  "engineProvidersChatGptOfficial": "Official ChatGPT subscription",
+  "engineSubscriptionPlanNotEnabled": "This grant does not allow ChatGPT subscription models.",
+  "engineSubscriptionReconnectAccount": "Sign in to previous account",
+  "engineSubscriptionRevocationUnconfirmed": "Signed out on this phone, but OpenAI revocation could not be confirmed.",
+  "engineSubscriptionUseAnotherAccount": "Use another account"
 }

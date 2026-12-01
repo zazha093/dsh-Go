@@ -136,5 +136,7 @@
   "workshopPublishLetGoDone": "This phone's record was let go",
   "workshopPublishLetGoStale": "The record just changed. Tap again to confirm it anew.",
   "workshopPublishLetGoUnsupported": "This version can't let go of the record here.",
-  "@@locale": "th"
+  "@@locale": "th",
+  "workshopPublishCoverGenerating": "Generating a cover. You can also choose your own.",
+  "workshopPublishThemesIssue": "Couldn't read the theme packs on this phone."
 }

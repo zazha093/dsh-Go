@@ -1,0 +1,16 @@
+{
+  "remoteWebBusy": "Too many people are using this right now. Please try again later.",
+  "remoteWebExchangeRejected": "Access verification failed. Try again.",
+  "remoteWebFailed": "Couldn’t open DSH Web",
+  "remoteWebHostNotReady": "The Host web page is not ready. Start DSH Web and update the Remote plugin to 0.6.6 or later.",
+  "remoteWebOpening": "Opening DSH Web…",
+  "remoteWebPairingRequired": "Connection authorization expired. Reconnect or pair the Host again.",
+  "remoteWebPlatformUnavailable": "This platform does not yet support this web entry. Use the native remote interface.",
+  "remoteWebReconnect": "Disconnected. Reconnect to the Host before reopening.",
+  "remoteWebRefresh": "Refresh home page",
+  "remoteWebSessionExpired": "The web connection expired. Try again.",
+  "remoteWebTitle": "DSH Web",
+  "remoteWebTryAgain": "Temporarily unable to open the page. Check the Host connection and try again.",
+  "remoteWebUnavailable": "Temporarily unable to open. Please try again later.",
+  "remoteWebUnsafeUrl": "The web address could not be verified. Opening was stopped. Check the Host configuration."
+}

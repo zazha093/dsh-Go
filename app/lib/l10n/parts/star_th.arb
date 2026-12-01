@@ -13,5 +13,13 @@
   "starPromptDone": "ติดดาวแล้ว",
   "starPromptLater": "ไม่แน่ใจ ภายหลัง",
   "starSettingsTitle": "ติดดาว (Star) ให้ DSH Go บน GitHub",
-  "@@locale": "th"
+  "@@locale": "th",
+  "starPromptBody2": "Looks like you like it here! A Star takes a few seconds, helps more people find DSH Go, and keeps this little whale going!",
+  "starPromptBody3": "DSH Go is free, with no ads — Stars are how more people get to see it. If it’s helped you, would you give this little whale a star?",
+  "starPromptBody4": "I’ve been here all along. If DSH Go is something you open every day now, a Star is the best thank-you its author could get.",
+  "starPromptBody5": "This is the last time I’ll ask. Star or not, I’ll keep you company all the same. But if you’d like, a Star would make this little whale very happy!",
+  "starPromptPlea2": "Just one star from you~",
+  "starPromptPlea3": "Waiting here with hopeful eyes~",
+  "starPromptPlea4": "Pretty please, just one tap~",
+  "starPromptPlea5": "Last time, pretty please!"
 }

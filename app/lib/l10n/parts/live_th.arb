@@ -30,5 +30,11 @@
       }
     }
   },
-  "@@locale": "th"
+  "@@locale": "th",
+  "liveIosBlockedText": "Turn on Live Activities in Settings → DSH Go",
+  "liveIosFooter": "Needs iOS 16.2 or later. iPhones with a Dynamic Island show it there; other devices only on the lock screen. The lock screen never shows the conversation's title. From iOS 17 you can stop the turn right from the card. Once iOS suspends the app, the card says it has stopped updating.",
+  "liveIosSubtitle": "While DSH works or waits on you: your pet, progress and time in the Dynamic Island and on the lock screen",
+  "liveIosUnsupported": "Needs iOS 16.2 or later",
+  "liveStale": "Not updating · open the app",
+  "liveStop": "Stop"
 }

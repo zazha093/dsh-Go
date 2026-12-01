@@ -1,0 +1,51 @@
+{
+  "tavernChatScripts": "Scripts",
+  "tavernChatScriptsNote": "In the order they run",
+  "tavernChatScriptsSkipped": "{count, plural, =1{A script didn't run} other{{count} scripts didn't run}}",
+  "@tavernChatScriptsSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tavernScriptCount": "{count}",
+  "@tavernScriptCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tavernScriptDelete": "Delete",
+  "tavernScriptDeleteMessage": "Its variables and buttons go with it. It can't be brought back.",
+  "tavernScriptDeleteTitle": "Delete {name}?",
+  "@tavernScriptDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tavernScriptExport": "Export",
+  "tavernScriptOpenFolder": "Open folder",
+  "tavernScriptSourceCard": "Card",
+  "tavernScriptSourceGlobal": "Global",
+  "tavernScriptSourcePreset": "Preset",
+  "tavernScriptUnnamed": "Untitled script",
+  "tavernScripts": "Script library",
+  "tavernScriptsEmpty": "No global scripts yet",
+  "tavernScriptsEmptyMessage": "Import a script JSON from Tavern Helper; the ones turned on run on the whole-page canvas.",
+  "tavernScriptsExportAll": "Export all",
+  "tavernScriptsImport": "Import scripts",
+  "tavernScriptsImported": "{count, plural, =1{Added a script to the library} other{Added {count} scripts to the library}}",
+  "@tavernScriptsImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tavernScriptsOrder": "Reorder",
+  "tavernScriptsOrderNote": "They run top to bottom. Drag the handle on the right to move one."
+}

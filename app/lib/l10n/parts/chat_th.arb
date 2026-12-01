@@ -744,5 +744,6 @@
   "chatQuestionAnswered": "ตอบแล้ว",
   "chatOutputViewAll": "ดูทั้งหมด",
   "chatOutputToEnd": "ไปด้านล่าง",
-  "@@locale": "th"
+  "@@locale": "th",
+  "chatHeaderJobs": "{count, plural, =1{1 background job} other{{count} background jobs}}"
 }

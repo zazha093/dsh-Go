@@ -15,7 +15,6 @@
   "remoteErrSharedInstance": "DSH ระยะไกลที่จัดการยังทำงานอยู่ แตคำสั่งเริ่มต่างหรือขาดการ์ดเริ่ม เพื่อปกป้องการใช้ร่วมกัน จึงไม่ได้รีสตาร์ท ตรวจสอบการตั้งค่า ใช้ แค่แนบต่อ หรือเลือก รีสตาร์ท DSH ที่จัดการ ในแก้ไขโฮสต์โดยตรง",
   "remoteErrAttachSettings": "ใส่พอร์ต DSH ระยะไกลและโทเคนการเริ่มที่ถูกต้อง",
   "remoteDshAttached": "เชื่อมต่อกับ DSH ที่มีอยู่แล้ว",
-  "remoteStartupSection": "ขณะเริ่ม",
   "remoteAutoConnectOnStartup": "เชื่อมต่อโฮสต์ล่าสุดอัตโนมัติ",
   "remoteAutoConnectOnStartupHint": "เมื่อปิด จะเริ่มบนโทรศัพท์นี้",
   "remoteStepConnect": "เชื่อมต่อไปเซิร์ฟเวอร์",
@@ -253,7 +252,6 @@
   "remoteSshRequirements": "โฮสต์ต้องเปิด SSH และติดตั้ง DSH",
   "remoteAddSshHost": "เพิ่มโฮสต์ SSH",
   "remoteSshDirect": "ไม่มีเซิร์ฟเวอร์บุคคลที่สาม",
-  "remoteOtherMethods": "วิธีอื่นๆ",
   "remoteWebConsole": "คอนโซลเว็บรีโมต",
   "remoteWebConsoleProvider": "dsh.r2049.cn · หน้าบุคคลที่สาม",
   "remoteActiveHost": "ใช้ \"{name}\"",
@@ -467,10 +465,18 @@
   "remoteNetworkLocalIpVersion": "Phone ICE IP เวอร์ชัน",
   "remoteNetworkRemoteIpVersion": "โฮสต์ ICE IP เวอร์ชัน",
   "remoteNetworkIceProtocol": "ICE โปรโตคอล",
-  "remoteTransferSettings": "การถ่ายโอนรีโมต",
   "remoteCompactHistory": "บีบอัดประวัติ",
   "remoteErrHistoryModeChanged": "โฮสต์ไม่รองรับ compact history แล้ว สลับไปโฮสต์อื่นและกลับมา หรือรีสตาร์ทแอปเพื่อโหลดประวัติใหม่",
   "remoteCompactHistoryHint": "ลดรายละเอียดเครื่องมือในประวัติสำหรับโฮสต์ DSH รีโมตที่รองรับ การตอบกลับสดและอนุมัติยังคงเหมือนเดิม สลับโฮสต์หรือรีสตาร์ทแอปเพื่อใช้ โฮสต์เก่ายังคงประวัติเต็ม",
   "searchKwRemoteCompactHistory": "compact slim lite history tools transfer bandwidth remote",
-  "@@locale": "th"
+  "@@locale": "th",
+  "remoteConnectionSettings": "Connection settings",
+  "remoteHostOfflineHint": "“{name}” is offline. Open DSH on that computer and try again.",
+  "@remoteHostOfflineHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

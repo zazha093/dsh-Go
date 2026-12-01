@@ -81,5 +81,6 @@
   "androidShellErrorStopped": "รอบนี้จบแล้วหรือหยุดชั่วคราว เปิดใหม่และลองใหม่",
   "androidShellErrorStopFailed": "การหยุดไม่ได้รับการยืนยัน รีเฟรชสถานะและลองหยุดใหม่",
   "androidShellErrorUnknown": "ไม่สามารถยืนยันผลลัพธ์ได้ ตรวจสอบก่อน อย่ารีทรายคำสั่งที่ส่งไปโดยอัตโนมัติ",
-  "@@locale": "th"
+  "@@locale": "th",
+  "androidShellErrorHelperStartFailed": "The Android Shell helper failed to start. The command did not run."
 }
