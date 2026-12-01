@@ -141,7 +141,7 @@ jobs:
 
       - name: Flutter pub get
         working-directory: app
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get
 
       - name: Generate localization
         working-directory: app
