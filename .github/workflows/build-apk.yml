@@ -155,7 +155,7 @@ jobs:
         working-directory: app
         run: |
           printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties
-          bash ../tooling/build-apk.sh -f arm64 --release
+          bash ../tooling/build-apk.sh -f arm64 --release --no-companion
 
       - name: Upload APK (arm64)
         uses: actions/upload-artifact@v7
